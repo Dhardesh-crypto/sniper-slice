@@ -335,7 +335,7 @@ test('the names: a Switch pad in the Sniper Elite 5 layout (the default)', () =>
   assert.equal(t.B, 'R-STICK', 'binoculars on the right stick\'s click');
   assert.equal(t.Q, 'L (HOLD)', 'the item wheel on L held');
   assert.equal(t.G, 'R'); assert.equal(t.RMB, 'ZL'); assert.equal(t.LMB, 'ZR'); assert.equal(t.SHIFT, 'L-STICK');
-  assert.equal(t.ZERO, 'd-pad ↑ / ↓ (HOLD)'); assert.equal(t.V, 'd-pad ↑ / ↓'); assert.equal(t.OBJ, 'Y', 'objectives in the map: the left button (Xbox X)');
+  assert.equal(t.ZERO, 'd-pad ← / →', 'zero: left and right while scoped'); assert.equal(t.V, 'd-pad ↑ / ↓'); assert.equal(t.OBJ, 'Y', 'objectives in the map: the left button (Xbox X)');
   assert.equal(t.BINO, 'Click R-STICK', 'the training says click, not hold'); assert.equal(glyphTable('nintendo', 'slackwater').BINO, 'Hold L');
   const x = glyphTable('xbox');
   assert.deepEqual([x.SPACE, x.C, x.R, x.E, x.B, x.Q], ['A', 'B', 'X', 'Y', 'R3', 'LB (HOLD)']);
@@ -405,11 +405,21 @@ test('Sniper Elite 5 d-pad: each way a weapon, again its next round; scoped, zoo
   assert.ok(tapWith('down', {}).has('KeyH'), '↓ heals');
   assert.ok(tapWith('up', {}, true).has('Equal'), 'scoped ↑: zoom in');
   assert.ok(tapWith('down', {}, true).has('Minus'), 'scoped ↓: zoom out');
-  frame([], undefined, true);
-  const seen = new Set();
-  for (let i = 0; i < 30; i++) frame(['up'], undefined, true).pressed.forEach(c => seen.add(c));
-  frame([], undefined, true).pressed.forEach(c => seen.add(c));
-  assert.ok(seen.has('PageUp') && !seen.has('Equal'), 'scoped ↑ held: zero up, not a zoom');
+  assert.ok(tapWith('right', {}, true).has('PageUp'), 'scoped →: zero up');
+  assert.ok(tapWith('left', {}, true).has('PageDown'), 'scoped ←: zero down');
+  const z = tapWith('left', { weapon: 'rifle' }, true);
+  assert.ok(!z.has('Digit2') && !z.has('PadWheel'), 'scoped ← is only the zero');
+  // Held ← opens the weapon wheel (unscoped); a ← that was zeroing doesn't when the scope comes down.
+  frame([]);
+  let wheel = false;
+  for (let i = 0; i < 30; i++) if (frame(['left']).held.has('PadWheel')) wheel = true;
+  frame([]);
+  assert.ok(wheel, '← held: the weapon wheel');
+  frame([], undefined, true); frame(['left'], undefined, true);
+  let after = false;
+  for (let i = 0; i < 30; i++) { const f = frame(['left'], undefined, false); if (f.held.has('PadWheel') || f.pressed.has('Digit2')) after = true; }
+  frame([]);
+  assert.ok(!after, 'the zeroing press is not also the wheel or the pistol');
 });
 
 test('Sniper Elite 5: R scoped holds the breath, and stays breath even if ZL is let go mid-hold', async () => {

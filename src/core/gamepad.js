@@ -17,7 +17,7 @@
 //   X            reload (R) · hold: detonate (K) · with a takedown on offer: that (F) [Y]
 //   Y            interact: press and hold both work as E does · held with nothing to use: the other shoulder   [X]
 //   d-pad        ↑ rifle, ← pistol, → heavy weapon (again: next round) · hold ← weapon wheel, → satchel fuse (L)
-//                ↓ heal (H) · hold: uniform (U) · scoped or binoculars: ↑ / ↓ zoom in / out, scoped and held: zero
+//                ↓ heal (H) · hold: uniform (U) · scoped or binoculars: ↑ / ↓ zoom in / out · scoped: ← / → zero
 //   View / Menu  map (M) / pause                                                       [− / +]
 // While the menu is up (no pointer lock and no pad play) the game gets nothing: the buttons drive
 // the menu instead (ui/padnav.js reads `edges` and `axes`).
@@ -36,6 +36,7 @@ export class Gamepad {
     this.sprintLatch = false;
     this.binocs = false;                   // the binoculars clicked up (the 'binoculars' job)
     this.rbBreath = false;                 // RB went down scoped: it holds the breath until let go
+    this.wheelHeld = false;                // ← is holding the weapon wheel open
     this.edges = { down: [], up: [], now: this.prev };
     this.sticks = { ls: null, rs: null };
     this.axes = [0, 0, 0, 0];              // the sticks as sent (padnav reads them), dead zone not taken off
@@ -163,13 +164,16 @@ export class Gamepad {
     if (this.binocs) hold('KeyB');
 
     if (se5Dpad(L)) {
-      // Sniper Elite 5's d-pad. Through the scope or the binoculars ↑ zooms in, ↓ out (= / −); scoped,
-      // held they zero. Otherwise each direction takes a weapon up, and again with it in hand, its next round.
+      // Sniper Elite 5's d-pad. Through the scope or the binoculars ↑ zooms in, ↓ out (= / −), and scoped
+      // ← / → set the zero, a step a press (Page Down / Up). Otherwise each direction takes a weapon up,
+      // and again with it in hand, its next round.
       if (aiming || this.binocs || now[PAD.LB] && L[PAD.LB] === 'binohold') {
-        if (tapped(PAD.UP)) press('Equal');
-        if (tapped(PAD.DOWN)) press('Minus');
-        if (aiming && heldOnce(PAD.UP)) press('PageUp');
-        if (aiming && heldOnce(PAD.DOWN)) press('PageDown');
+        if (pressed(PAD.UP)) press('Equal');
+        if (pressed(PAD.DOWN)) press('Minus');
+        if (aiming && pressed(PAD.LEFT)) press('PageDown');
+        if (aiming && pressed(PAD.RIGHT)) press('PageUp');
+        // (a press used here is not also a tap, nor a hold for the wheel or the fuse, when the scope comes down)
+        for (const i of [PAD.UP, PAD.DOWN, PAD.LEFT, PAD.RIGHT]) if (now[i]) this.used[i] = true;
       } else {
         const take = (digit, w) => (ctx.weapon === w ? pulse('KeyX') : press(digit));
         if (tapped(PAD.UP)) take('Digit1', 'rifle');
@@ -178,8 +182,12 @@ export class Gamepad {
         if (tapped(PAD.DOWN)) press('KeyH');
         if (heldLong(PAD.DOWN)) hold('KeyU');
       }
-      if (heldLong(PAD.LEFT, 0.2)) hold('PadWheel');       // the weapon wheel (arsenal.js)
-      if (heldOnce(PAD.RIGHT)) press('KeyL');
+      if (!aiming) {
+        // The weapon wheel (arsenal.js) on ← held, unless that press was zeroing while scoped.
+        if (now[PAD.LEFT] && this.heldT[PAD.LEFT] >= 0.2 && (this.wheelHeld || !this.used[PAD.LEFT])) { hold('PadWheel'); this.used[PAD.LEFT] = true; this.wheelHeld = true; }
+        if (heldOnce(PAD.RIGHT)) press('KeyL');
+      }
+      if (!now[PAD.LEFT]) this.wheelHeld = false;
     } else {
       // The first pad layout's: zeroing while scoped, the item wheel and quick keys otherwise.
       if (aiming) {

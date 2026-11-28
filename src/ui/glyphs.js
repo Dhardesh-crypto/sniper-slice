@@ -88,10 +88,10 @@ function padControlsHtml() {
     [n[P.RB], 'Use the item: hold to aim a throw, release to throw (' + n[P.LT] + ' cancels)' + (se5 ? ' · scoped: hold breath' : '')],
     ...[P.A, P.B, P.X, P.Y].map(i => [n[i], job(i)]),
     ...(se5 ? [
-      ['D-pad ↑', 'Rifle (again: its next kind of round) · scoped or binoculars: zoom in · scoped, held: zero up'],
-      ['D-pad ←', 'Pistol (again: its next round) · hold: weapon wheel (right stick picks)'],
-      ['D-pad →', 'Heavy weapon (again, or without one: next round) · hold: satchel fuse'],
-      ['D-pad ↓', 'Heal · hold: put on or take off a uniform · scoped or binoculars: zoom out · scoped, held: zero down'],
+      ['D-pad ↑', 'Rifle (again: its next kind of round) · scoped or binoculars: zoom in'],
+      ['D-pad ←', 'Pistol (again: its next round) · hold: weapon wheel (right stick picks) · scoped: zero down'],
+      ['D-pad →', 'Heavy weapon (again, or without one: next round) · hold: satchel fuse · scoped: zero up'],
+      ['D-pad ↓', 'Heal · hold: put on or take off a uniform · scoped or binoculars: zoom out'],
     ] : [
       ['D-pad ↑ (hold)', 'Item wheel: point the right stick at an item · scoped: zero up'],
       ['D-pad ↓', 'Heal · hold: put on or take off a uniform · scoped: zero down'],

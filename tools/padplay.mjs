@@ -220,12 +220,12 @@ for (const [mi, mode] of MODES.entries()) {
       S.held = new Set(['zl', 'rs']); game.advance(0.1); S.held = new Set(['zl']); game.advance(0.5); const fov1 = game.arsenal.fov;
       const y = p.yaw; S.axes = [1, 0, 0, 0].map((v, i) => i === 2 ? 1 : 0); game.advance(1); const scopedTurn = Math.abs(p.yaw - y); S.axes = [0, 0, 0, 0];
       S.held = new Set(['zl', 'up']); game.advance(2 / 60); S.held = new Set(['zl']); game.advance(0.3); const fov2 = game.arsenal.fov;   // (a tap, ZL kept down)
-      const z0 = game.arsenal.zero; S.held = new Set(['zl', 'up']); game.advance(0.6); S.held = new Set(['zl']); game.advance(0.2); const z1 = game.arsenal.zero;
+      const z0 = game.arsenal.zero; S.held = new Set(['zl', 'right']); game.advance(2 / 60); S.held = new Set(['zl']); game.advance(0.2); const z1 = game.arsenal.zero;
       return { aiming, fov0, fov1, fov2, z0, z1, scopedTurn };`);
     check(r.aiming, 'ZL held: scoped');
     check(r.fov1 !== r.fov0, `R-stick click scoped: zoom ${r.fov0.toFixed(1)}° → ${r.fov1.toFixed(1)}°`);
     check(r.fov2 !== r.fov1, `scoped d-pad ↑ tapped: zoom ${r.fov1.toFixed(1)}° → ${r.fov2.toFixed(1)}°`);
-    check(r.z1 > r.z0, `scoped d-pad ↑ held: zero ${r.z0} → ${r.z1} m`);
+    check(r.z1 > r.z0, `scoped d-pad →: zero ${r.z0} → ${r.z1} m`);
     check(r.scopedTurn > 0 && r.scopedTurn < 0.6, `scoped, full right stick turns only ${r.scopedTurn.toFixed(2)} rad in 1 s (zoom-scaled)`);
     // The shot: aim helped at his chest, breath held on the L-stick, ZR fires. Up to six rounds, Y reloads when empty.
     let shotsTaken = 0;

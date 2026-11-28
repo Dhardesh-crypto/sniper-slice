@@ -1591,7 +1591,8 @@ calling an untouched pad pressed. (From reports and source notes, not a shelf of
   A climb, B crouch / hold prone, X reload and the takedown when one is offered, Y interact / held with
   nothing to use the other shoulder, LB the item wheel, R3 binoculars on / off, RB the item (scoped: hold
   breath, decided when it goes down), d-pad ↑ rifle ← pistol → heavy (again: next round), ↓ heal / hold
-  uniform, scoped or through the binoculars ↑ / ↓ zoom in / out, scoped and held zero; in the map X the
+  uniform, scoped or through the binoculars ↑ / ↓ zoom in / out, scoped ← / → the zero (the user: as in
+  Sniper Elite; first built on ↑ / ↓ held); in the map X the
   objectives. Not in Sniper Slice, so not on the pad: the lethal melee (one takedown), Focus, tag, quick chat,
   drop item. The d-pad's weapons go on its release (← held is the weapon wheel, → held the satchel fuse).
   **Slackwater's** (bottom lie down, right knife, left reload, top climb in and out) and the old **classic**
@@ -1612,7 +1613,7 @@ calling an untouched pad pressed. (From reports and source notes, not a shelf of
   agent, as Firefox's raw report), every input the pad's. Passed on the builds of the pass: the pad found and
   named, menus and tabs by L / R and the d-pad, the Controller tab (live view, remap saved, reset), the
   briefing, walking 6.3 m in 2 s, the look curve (3.40 rad/s full, 0.68 at half), the dead zone, sprint,
-  crouch and prone, binoculars, the item wheel, scope, zoom by R3 and the d-pad, zero by the d-pad held, the
+  crouch and prone, binoculars, the item wheel, scope, zoom by R3 and the d-pad, zero by the d-pad, the
   scoped turn cut by the zoom (0.15 rad/s), held breath, ZR firing, reload, pause and the Controller tab from
   it, resume; no console errors. **Not yet passed by script:** the kill (the script first fired through the
   start hill's grass, then aimed over a sitting Oberst; it now finds a spot 60-90 m off with a clear line and

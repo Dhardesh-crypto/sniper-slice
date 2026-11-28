@@ -113,7 +113,7 @@ export function lookRate(s, { sens = 1, zoomScale = 1, invert = false, expo = LO
 //   binohold   binoculars while held (B)
 //   radial     the item wheel while held (Q)
 // With the radial on LB the d-pad is Sniper Elite 5's: ↑ rifle, ← pistol, → the heavy weapon (each again:
-// its next round), ↓ heal / hold uniform; scoped ↑ / ↓ zoom, held they zero. Otherwise it is the first
+// its next round), ↓ heal / hold uniform; scoped ↑ / ↓ zoom, ← / → zero. Otherwise it is the first
 // pad layout's: ↑ the item wheel, ← rifle ↔ pistol, → next round, ↓ heal; scoped ↑ / ↓ zero.
 export const LAYOUTS = {
   // Sniper Elite 5's "Classic" (the default): A climb, B crouch, X reload / non-lethal takedown, Y interact /
@@ -177,6 +177,6 @@ export function glyphTable(family = 'xbox', layout = DEFAULT_LAYOUT, custom) {
     Q: se5 ? hold(at('radial')) : '↑', H: '↓', U: '↓ (HOLD)', X: '→', L: '→ (HOLD)',
     OK: n[PAD.A], BACK: n[PAD.B], CLEAR: n[PAD.Y], OBJ: n[PAD.X], WHEEL: '← (HOLD)',
     BINO: Object.values(L).includes('binoculars') ? `Click ${at('binoculars')}` : `Hold ${at('binohold')}`,
-    DRIVE: `LEFT STICK DRIVE AND STEER · ${act} HANDBRAKE`, LOOK: 'the right stick', MOVE: 'the left stick', ZERO: se5 ? 'd-pad ↑ / ↓ (HOLD)' : 'd-pad ↑ / ↓',
+    DRIVE: `LEFT STICK DRIVE AND STEER · ${act} HANDBRAKE`, LOOK: 'the right stick', MOVE: 'the left stick', ZERO: se5 ? 'd-pad ← / →' : 'd-pad ↑ / ↓',
   };
 }
