@@ -202,12 +202,12 @@ for (const [mi, mode] of MODES.entries()) {
     check(!r.after && r.kept === n0 && !/CANCEL/.test(r.prompt), `ZL: the throw put away (${r.kept} left, none thrown on letting go of R)`);
     // Scope (ZL held), zoom (R-stick click), the slower look while scoped, held breath (L-stick).
     // The start hill has no line to the Oberst (its grass and slope are in the way), and walking to a
-    // firing spot by script is not what is being tested: the player is put 60-90 m from him, at a spot
+    // firing spot by script is not what is being tested: the player is put 30-80 m from him, at a spot
     // with a clear line to his chest (world.raycastSegment). From there it is the pad's again.
-    const target = await ev(`window.__spot = () => {   // (a spot 50-90 m from him with a clear line to his chest)
+    const target = await ev(`window.__spot = () => {   // (a spot 30-80 m from him with a clear line to his chest, from a standing eye)
         const o = game.world.soldiers.find(s => s.officer), q = o.root.position, W = game.world, T = game.THREE;
         const chest = o.headPosition(new T.Vector3()).add(new T.Vector3(0, -0.3, 0)); let spot = null;   // (from his head: he may sit or crouch)
-        for (const r of [70, 60, 80, 50, 90]) for (let k = 0; k < 32 && !spot; k++) {
+        for (const r of [40, 30, 50, 60, 70, 80]) for (let k = 0; k < 32 && !spot; k++) {
           const a = k / 32 * Math.PI * 2, x = q.x + Math.cos(a) * r, z = q.z + Math.sin(a) * r, y = W.groundAt(x, z);
           const eye = new T.Vector3(x, y + 1.6, z), hit = W.raycastSegment(eye, chest);
           if (!hit || hit.soldier === o) spot = { x, y, z };
@@ -218,7 +218,7 @@ for (const [mi, mode] of MODES.entries()) {
       const o = game.world.soldiers.find(s => s.officer), q = o.root.position;
       window.__start = game.player.pos.clone();   // (where the start hill's pick-up is, for after the shot)
       if (!__spot()) return { d: q.distanceTo(game.player.pos), moved: false };
-      const p = game.player;
+      const p = game.player; p.setStance('stand');   // (the stance test left him crouched: the line was checked from standing)
       // (and nothing can kill him from here on: a guard's lucky shot under the alarm would end the run
       // before the pad's part of it is done; the run's random weather and patrols decide that, not the pad)
       p.damage = () => {};
