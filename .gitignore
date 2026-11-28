@@ -5,3 +5,5 @@ models-src
 __pycache__/
 tools/music/build/
 dev-overrides.json
+.netlify/
+dist-deploy/
