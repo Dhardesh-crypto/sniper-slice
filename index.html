@@ -46,26 +46,27 @@
   <div id="bench"><div class="panel"><h1>WORKBENCH</h1><p class="sub">Swap weapons and fit the parts you've found</p>
     <div id="loadout-bench"></div><div class="buttons"><button id="bench-close">Back to the mission</button></div></div></div>
   <div id="end"><div class="panel"><h2>MISSION COMPLETE</h2><div id="rating"></div><table id="end-stats"></table><div id="report"></div><div class="end-buttons"><button id="next">Next mission</button><button id="again" class="ghost">Play again</button></div></div></div>
-  <div id="dispatch"><div class="paper"><p class="date"></p><h2></h2><p class="from"></p><p class="body"></p><p class="go" data-pad="Press {SPACE} to begin">Click or Space to begin</p></div></div>
-  <div id="death"><h2>KILLED IN ACTION</h2><p data-pad="Press {SPACE} to restart the mission">Click to restart the mission</p></div>
+  <div id="dispatch"><div class="paper"><p class="date"></p><h2></h2><p class="from"></p><p class="body"></p><p class="go" data-pad="Press {OK} to begin">Click or Space to begin</p></div></div>
+  <div id="death"><h2>KILLED IN ACTION</h2><p data-pad="Press {OK} to restart the mission">Click to restart the mission</p></div>
   <canvas id="mapview"></canvas>
   <div id="mapside">
     <div class="tabs" role="tablist"><button role="tab" data-mtab="obj" aria-selected="true">Objectives</button><button role="tab" data-mtab="orders">Orders</button></div>
     <div class="mpane on" data-mtab="obj" id="mapside-obj"></div>
     <div class="mpane" data-mtab="orders" id="mapside-orders"></div>
   </div>
-  <div id="letterbox"><div></div><div><span data-pad="{SPACE} TO SKIP">CLICK TO SKIP</span></div></div>
+  <div id="letterbox"><div></div><div><span data-pad="{LMB} TO SKIP">CLICK TO SKIP</span></div></div>
 
   <div id="menu">
     <div class="panel">
       <h1>SNIPER SLICE</h1>
       <p class="sub">Operation Vineyard · Tuscany, 1944</p>
-      <div class="buttons"><button id="play" data-pad="Press {SPACE} to play">Click to play</button><button id="save-btn" class="ghost">Save game</button><button id="load-btn" class="ghost">Load game</button><button id="restart" class="ghost">Restart mission</button><button id="skip-training" class="ghost">Skip training</button></div>
+      <div class="buttons"><button id="play" data-pad="Press {ESC} to play">Click to play</button><button id="save-btn" class="ghost">Save game</button><button id="load-btn" class="ghost">Load game</button><button id="restart" class="ghost">Restart mission</button><button id="skip-training" class="ghost">Skip training</button></div>
       <div id="slots"><h2></h2><div class="list"></div><p class="why"></p></div>
       <div class="tabs" role="tablist">
         <button role="tab" data-tab="mission">Mission</button>
         <button role="tab" data-tab="loadout">Loadout</button>
         <button role="tab" data-tab="settings">Settings</button>
+        <button role="tab" data-tab="controller">Controller</button>
         <button role="tab" data-tab="controls">Controls</button>
       </div>
       <div class="tab" data-tab="mission">
@@ -153,10 +154,6 @@
               <option value="off">Off</option>
             </select><output></output></label>
           <label class="check"><input id="set-invert" type="checkbox" /> Invert mouse Y</label>
-          <h2 class="set-head">Gamepad</h2>
-          <label>Stick sensitivity <input id="set-pad-sens" type="range" min="0.3" max="2.5" step="0.05" /><output></output></label>
-          <label class="check"><input id="set-pad-invert" type="checkbox" /> Invert stick Y</label>
-          <label class="check"><input id="set-vibration" type="checkbox" /> Vibration</label>
           <h2 class="set-head">Training</h2>
           <label class="check"><input id="set-hints" type="checkbox" /> Training and first-time hints</label>
           <div class="buttons"><button id="replay-training" class="ghost">Replay training</button></div>
@@ -165,6 +162,40 @@
           <p class="set-note">To try every weapon, scope, suppressor and barrel without finding them first. What you have really found is kept and comes back when you switch this off. While it's on, you can also change your loadout during a mission, from the Loadout tab. The firing range at the start has targets to shoot at.</p>
           <h2 class="set-head">Sound check</h2>
           <div id="sound-check" class="sound-check"></div>
+        </div>
+      </div>
+      <div class="tab" data-tab="controller">
+        <div class="pad-tab">
+          <div class="settings">
+            <p class="set-note" id="pad-status">No controller seen yet: press any button on it.</p>
+            <h2 class="set-head">Aim</h2>
+            <label>Aim sensitivity <input id="set-pad-sens" type="range" min="0.3" max="2.5" step="0.05" /><output></output></label>
+            <label>Scope sensitivity <input id="set-pad-scope" type="range" min="0.3" max="2.5" step="0.05" /><output></output></label>
+            <label>Response curve <input id="set-pad-curve" type="range" min="1" max="3" step="0.1" /><output></output></label>
+            <label class="check"><input id="set-pad-invert" type="checkbox" /> Invert Y</label>
+            <h2 class="set-head">Sticks</h2>
+            <label>Left stick dead zone <input id="set-pad-dead-l" type="range" min="0.05" max="0.4" step="0.01" /><output></output></label>
+            <label>Right stick dead zone <input id="set-pad-dead-r" type="range" min="0.05" max="0.4" step="0.01" /><output></output></label>
+            <h2 class="set-head">Buttons</h2>
+            <label>Button layout
+              <select id="set-pad-layout">
+                <option value="se5">Sniper Elite 5</option>
+                <option value="slackwater">Slackwater</option>
+                <option value="classic">Classic</option>
+                <option value="custom">Your own</option>
+              </select><output></output></label>
+            <label>Switch pad A/B and X/Y
+              <select id="set-pad-swap">
+                <option value="auto">Auto</option>
+                <option value="off">As the browser sends them</option>
+                <option value="on">Swapped</option>
+              </select><output></output></label>
+            <div id="pad-remap"></div>
+            <h2 class="set-head">Vibration</h2>
+            <label class="check"><input id="set-vibration" type="checkbox" /> Vibration <span id="pad-rumble-note" class="dimmed"></span></label>
+            <div class="buttons"><button id="pad-rumble-test" class="ghost">Test vibration</button><button id="pad-reset" class="ghost">Reset controller settings</button></div>
+          </div>
+          <div id="pad-live" aria-label="What the controller is pressing now"></div>
         </div>
       </div>
       <div class="tab controls" data-tab="controls">

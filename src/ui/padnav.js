@@ -5,8 +5,10 @@
 //   d-pad / left stick  move the focus (to the nearest control in that direction)
 //                       on a slider or a list: left / right changes it
 //   A                   press · B  back (resume, close the workbench or the save slots)
+//                       (by position, as Slackwater's menus: on a Switch pad B presses and A goes back)
 //   LB / RB             previous / next menu tab · Menu  play or resume · right stick  scroll
-// On the map: the left stick moves a cursor, A sets the waypoint there, Y clears it, B / View closes.
+// On the map: the left stick moves a cursor, A sets the waypoint there, Y clears it, X the objectives
+// (or back to the orders), LB / RB the side tabs, B / View closes.
 import { PAD } from '../core/gamepad.js';
 
 const FOCUSABLE = 'button, select, input, [data-padnav]';
@@ -39,7 +41,8 @@ export class PadNav {
     this.wasLocked = this.input.locked; this.wasMap = this.map.open;
     if (!pad.connected || this.input.locked) { this.cursorEl.style.display = 'none'; return; }
     if (fresh) return;
-    const { down, now } = pad.edges, g = pad.pad;    const was = (i) => down.includes(i);
+    const { down, now } = pad.edges, g = pad;   // (g.axes: the sticks as padmap.js laid them out)
+    const was = (i) => down.includes(i);
     if (down.length) this.input.setDevice('pad');
 
     if (this.map.open) return this.mapFrame(dt, was, g);
@@ -174,6 +177,12 @@ export class PadNav {
     const click = (button) => this.map.onClick({ clientX: c.x, clientY: c.y, button });
     if (was(PAD.A)) click(0);
     if (was(PAD.Y)) click(2);
+    // X: the objectives and back to the orders (Sniper Elite 5 shows its objectives there too).
+    if (was(PAD.X)) {
+      const tabs = [...document.querySelectorAll('#mapside .tabs button')];
+      const obj = tabs.find(b => b.dataset.mtab === 'obj');
+      (obj?.getAttribute('aria-selected') === 'true' ? tabs.find(b => b !== obj) : obj)?.click();
+    }
     if (was(PAD.LB) || was(PAD.RB)) {
       const tabs = [...document.querySelectorAll('#mapside .tabs button')];
       const i = tabs.findIndex(b => b.getAttribute('aria-selected') === 'true');

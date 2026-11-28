@@ -83,8 +83,10 @@ import { horizonReady } from './world/horizon.js';
 import { LoadoutUI } from './ui/loadout.js';
 import { installAtmosphere } from './world/atmosphere.js';
 import { PadNav } from './ui/padnav.js';
+import { ControllerTab } from './ui/controller.js';
 import { Tutorial } from './mission/tutorial.js';
 import { initGlyphs, fill, refreshStatic } from './ui/glyphs.js';
+import { lookRate } from './core/padmap.js';
 import { findApproaches, faceTarget } from './mission/approaches.js';
 import { Flamers } from './world/flamer.js';
 import { asset } from './core/version.js';
@@ -325,7 +327,7 @@ function renderCampaign() {
     if (input.device === 'pad') {
       if (b.dataset.armed) { chooseMission(m.id); return; }
       b.dataset.armed = '1';
-      b.querySelector('.st').textContent = fill('{SPACE} again to start');
+      b.querySelector('.st').textContent = fill('{OK} again to start');
       return;
     }
     if (confirm(`Start ${m.name}?\n\n${m.brief}`)) chooseMission(m.id);
@@ -516,19 +518,22 @@ addEventListener('resize', onResize);
 
 // ---- menu and settings ----
 const menu = document.getElementById('menu');
+const binds = [];
 const bind = (id, key, fmt = (v) => v) => {
   const el = document.getElementById(id);
   const out = el.parentElement.querySelector('output');
   const kind = el.type === 'checkbox' ? 'check' : el.tagName === 'SELECT' ? 'select' : 'number';
-  if (kind === 'check') el.checked = settings[key]; else el.value = settings[key];
   const show = () => { if (out) out.textContent = fmt(settings[key]); };
-  show();
+  const sync = () => { if (kind === 'check') el.checked = settings[key]; else el.value = settings[key]; show(); };
+  binds.push(sync);   // (put back from settings: the Controller tab's reset, its remap)
+  sync();
   el.addEventListener('input', () => {
     settings[key] = kind === 'check' ? el.checked : kind === 'select' ? el.value : parseFloat(el.value);
     show();
     if (key === 'volume') audio.setVolume(settings.volume);
     if (key === 'music') audio.setMusicVolume(settings.music);
     if (key === 'quality') post.setQuality(settings.quality);
+    if (key === 'padLayout' || key === 'padSwap') padChanged();   // (the controls page and the names: ui/glyphs.js)
     saveSettings(settings);
   });
 };
@@ -551,7 +556,16 @@ bind('set-vol', 'volume', (v) => `${Math.round(v * 100)}%`);
 bind('set-music', 'music', (v) => `${Math.round(v * 100)}%`);
 bind('set-invert', 'invertY');
 bind('set-pad-sens', 'padSensitivity', (v) => v.toFixed(2));
+bind('set-pad-scope', 'padScopeSens', (v) => `× ${v.toFixed(2)}`);
+bind('set-pad-curve', 'padCurve', (v) => v <= 1.05 ? 'straight' : v.toFixed(1));
+bind('set-pad-dead-l', 'padDeadL', (v) => `${Math.round(v * 100)}%`);
+bind('set-pad-dead-r', 'padDeadR', (v) => `${Math.round(v * 100)}%`);
 bind('set-pad-invert', 'padInvertY');
+bind('set-pad-layout', 'padLayout', () => '');
+bind('set-pad-swap', 'padSwap', () => '');
+// The Controller tab (ui/controller.js): the remap, the live picture, the reset.
+function padChanged() { for (const f of binds) f(); refreshStatic(); controllerTab.render(); }
+const controllerTab = new ControllerTab({ input, settings, save: () => saveSettings(settings), changed: padChanged });
 bind('set-vibration', 'vibration');
 bind('set-hints', 'hints');
 bind('set-ballistics', 'ballistics', () => '');
@@ -638,6 +652,7 @@ input.onLockChange = (locked) => {
 let birdT = 4, lastFlush = null;
 let shadowFrame = 0;
 let menuPaused = true;   // the world waits behind the menu until you click play
+const padOffer = { f: false, e: false };   // (what the last frame's prompts offered the pad: step())
 let forceRun = false;    // window.game.advance() steps even behind the menu
 
 // The map's side panel: Objectives / Orders tabs.
@@ -658,9 +673,9 @@ function setMap(open, relock = true) {
   else menu.classList.remove('hidden');
 }
 
-// The pad's right stick: look (turn rate in rad/s, on a curve so small pushes aim finely), or the
-// slot on an open wheel, pointed at like a clock hand (the wheels take a cursor: wheelMouse).
-const PAD_TURN = 3.4, PAD_PITCH = 2.2;   // rad/s at full stick, sensitivity 1, unzoomed
+// The pad's right stick: look (turn rate in rad/s on a curve so small pushes aim finely, scaled with
+// the zoom: core/padmap.js lookRate), or the slot on an open wheel, pointed at like a clock hand
+// (the wheels take a cursor: wheelMouse).
 function padLook(realDt, zoomScale) {
   const s = input.padLook;
   if (!s) return;
@@ -671,9 +686,10 @@ function padLook(realDt, zoomScale) {
     (items.wheelOpen ? items : arsenal).wheelMouse(to);
     return;
   }
-  const curve = (v) => Math.sign(v) * Math.pow(Math.abs(v), 1.8);
-  const k = settings.padSensitivity * zoomScale * realDt / 0.0022;   // player.look's units: mouse counts
-  player.look(curve(s.x) * PAD_TURN * k, curve(s.y) * PAD_PITCH * k, 1, settings.padInvertY);
+  const sens = settings.padSensitivity * (arsenal.scoped ? settings.padScopeSens : 1);   // (the scope's own, on top of the zoom)
+  const r = lookRate(s, { sens, zoomScale, expo: settings.padCurve });
+  const k = realDt / 0.0022;   // player.look's units: mouse counts
+  player.look(r.yaw * k, r.pitch * k, 1, settings.padInvertY);
 }
 // Several ways in and out (mission/approaches.js): the start chosen in the Mission tab, taken
 // when the mission begins (not for a loaded game), and every one of them a pick-up at the end.
@@ -778,9 +794,9 @@ function tick(dt) {
   world.tunnels?.tick(dt);
   interactions.tick(dt);
   guns.tick(dt, !!(pickups.state() || interactions.state() || search.state()?.label));
-  // Shoulder swap: Tab, or on the pad the right stick's click when there's nobody to take down
-  // and no body to drag (the same click does those).
-  if (input.wasPressed('Tab') || (input.device === 'pad' && input.wasPressed('KeyF') && !arsenal.aiming && !takedown.state() && !carry.state() && !player.carrying)) rig.swapShoulder();
+  // Shoulder swap: Tab, or on the pad the right stick's click (PadShoulder: core/gamepad.js) when
+  // there's nobody to take down and no body to drag (in the classic layout the same click does those).
+  if (input.wasPressed('Tab') || (input.wasPressed('PadShoulder') && !arsenal.aiming && !takedown.state() && !carry.state() && !player.carrying)) rig.swapShoulder();
   takedown.tick(dt);   // before the body drag: F takes down a living guard first
   carry.tick(dt);
   masking.update(dt, camera.position);
@@ -870,7 +886,9 @@ function frame(time) {
 
 function step(realDt, draw = true) {
   fps += (1 / Math.max(realDt, 1e-4) - fps) * 0.05;
-  input.poll(realDt, { aiming: arsenal.aiming });   // the pad's buttons become keys (core/gamepad.js)
+  // The pad's buttons become keys (core/gamepad.js). Its shared buttons ask what is on offer: the
+  // prompts drawn last frame (a takedown names {F}, something to use {E}).
+  input.poll(realDt, { aiming: arsenal.aiming, melee: padOffer.f, use: padOffer.e, weapon: arsenal.current, heavy: !!arsenal.loadout?.heavy });
   dev?.preStep(realDt);   // (the dev panel's free camera takes the mouse and the moving keys)
 
   if (input.wasPressed('KeyM') && !killCam.active && (input.locked || mapView.open)) {
@@ -878,6 +896,7 @@ function step(realDt, draw = true) {
     setMap(!mapView.open);
   }
   padNav.frame(realDt);   // menus and the map on the pad (ui/padnav.js)
+  if (!menu.classList.contains('hidden') && document.querySelector('.tab.on')?.dataset.tab === 'controller') controllerTab.frame();
   if (mapView.open) {
     if (input.wasPressed('Escape')) setMap(false, false);
     input.consume();
@@ -1011,7 +1030,10 @@ function step(realDt, draw = true) {
   const its = items.state();
   const heal = its.healing && { label: its.healing.id === 'medkit' ? 'USING A MEDKIT…' : 'BANDAGING…', progress: its.healing.progress };
   const pk = pickups.state(), ia = interactions.state(), mg = guns.state(), dg = disguise.state(), dv = driving.state();
-  const prompts = heal ? [heal] : driving.vehicle ? [dv] : dg?.progress > 0 ? [dg] : carry.body ? [cs] : takedown.active ? [] : mg && guns.on ? [mg] : [td, cut, rad, pk, ia, ss, dg, dv, td ? null : cs, mg, co && { label: co.label, progress: 0 }].filter(Boolean);
+  // Aiming a throw: how to let it go and how to put it away, as long as it's held (RMB: the pad's LT / ZL).
+  const throwing = items.aimingThrow && { label: 'RELEASE {G} · THROW   ·   {RMB} · CANCEL', progress: 0 };
+  const prompts = heal ? [heal] : throwing ? [throwing] : driving.vehicle ? [dv] : dg?.progress > 0 ? [dg] : carry.body ? [cs] : takedown.active ? [] : mg && guns.on ? [mg] : [td, cut, rad, pk, ia, ss, dg, dv, td ? null : cs, mg, co && { label: co.label, progress: 0 }].filter(Boolean);
+  padOffer.f = prompts.some(p => p.label?.includes('{F}')); padOffer.e = prompts.some(p => p.label?.includes('{E}'));
   const prompt = prompts.length ? { label: fill(prompts.map(p => p.label).join('   ·   ')), progress: prompts[0].progress } : null;   // (key names: ui/glyphs.js)
   hud.update(realDt, { camera, player, arsenal, world, fps, search: prompt, waypoint: mapView.waypoint, stealth: st, mission, hotspots, res: post.pixelRatio, items: its });
   mapView.drawMini({ player, stealth: st });

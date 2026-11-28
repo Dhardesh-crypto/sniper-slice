@@ -1571,3 +1571,51 @@ the light, the camera, the sight cones), instead of one AI round trip per number
   now, Strike near ahead. Pictures: `tasks/storm-strikes.jpg`, `tasks/storm-ground-strike.jpg`,
   `tasks/storm-dev-panel.jpg`. A storm run with the alarm and shots: no console errors, frame median 1.3 ms.
   37/37 tests; smoke test muted. Not played by hand; the thunder not listened to by a person.
+
+## 28 November 2026: the Switch Pro Controller
+
+Asked for: play the whole game with a Nintendo Switch Pro Controller, as the user plays Slackwater; then
+(the user, during the pass) a Controller settings screen, Sniper Elite 5's button layout as the default, and
+the cancel button shown while a throw is aimed. The 8 November pad layer read `buttons[i]` / `axes[i]` as the
+browser sent them and knew only Xbox and PlayStation names. A Pro Controller arrives three ways: Chrome sends
+the "standard" mapping by position (index 0 the bottom button, Switch B); macOS's GameController (Safari)
+names Nintendo buttons by label, so A/B and X/Y arrive swapped; Firefox has sent both "standard" and the raw
+HID report (B A Y X by position, the d-pad as a hat axis, Home and Capture at 12 / 13), and has been seen
+calling an untouched pad pressed. (From reports and source notes, not a shelf of controllers.)
+- [x] `src/core/padmap.js` (no DOM): which pad by its id, which browser, whether the face buttons came by
+  label (auto: a Nintendo pad in Safari; the setting overrides), one positional layout from any of the three
+  (the hat axis found by its rest value past 1: a spare axis at 0 read as "down" until that), the stick
+  (radial dead zone, rescaled so its edge reads 0, full at 0.96), the look curve with the zoom, the layouts,
+  the remap and the button names that follow from them. Buttons held when a pad is first seen wait for a release.
+- [x] Layouts, by position (the user chose position over letters): **Sniper Elite 5** (default; its "Classic"):
+  A climb, B crouch / hold prone, X reload and the takedown when one is offered, Y interact / held with
+  nothing to use the other shoulder, LB the item wheel, R3 binoculars on / off, RB the item (scoped: hold
+  breath, decided when it goes down), d-pad ↑ rifle ← pistol → heavy (again: next round), ↓ heal / hold
+  uniform, scoped or through the binoculars ↑ / ↓ zoom in / out, scoped and held zero; in the map X the
+  objectives. Not in Sniper Slice, so not on the pad: the lethal melee (one takedown), Focus, tag, quick chat,
+  drop item. The d-pad's weapons go on its release (← held is the weapon wheel, → held the satchel fuse).
+  **Slackwater's** (bottom lie down, right knife, left reload, top climb in and out) and the old **classic**
+  stay in the list. On a Switch pad the names are B A Y X, L R ZL ZR, − +, L-STICK / R-STICK. Menus keep
+  Slackwater's and Sniper Elite's: the bottom button presses, the right goes back, + plays ("Press + to play":
+  after L / R the focus is on a tab and B would press that).
+- [x] Controller tab in the menu (so in the pause screen too), worked by the pad: aim and scope sensitivity,
+  the curve, invert Y, a dead zone per stick, the layout, the A/B setting, each face button, R3 and LB remapped
+  (a job given to a button swaps with the one that had it, as Slackwater's rebind), vibration with a test
+  (and a note where the browser can't), reset; a live picture of the pad with the sticks' raw and
+  dead-zoned values and what the pressed button does. All in localStorage with the other settings.
+  (Fixed on the way: a remap redrew the lists and the focus fell back to Play.)
+- [x] While a throw is aimed the prompt says "RELEASE R · THROW · ZL · CANCEL" (keyboard: G, right mouse).
+- [x] `tests/gamepad.test.js`: 32 tests (70 in all with the rest): every button and the hat in each browser's
+  form, the swap setting, the sticks and curve, the names, every layout, held vs tapped, the shared buttons,
+  binoculars, the d-pad, R's breath, the remap, the settings reaching the pad.
+- [x] `tools/padplay.mjs`: a stand-in Pro Controller in headless Chromium (as Chrome, as Safari with its user
+  agent, as Firefox's raw report), every input the pad's. Passed on the builds of the pass: the pad found and
+  named, menus and tabs by L / R and the d-pad, the Controller tab (live view, remap saved, reset), the
+  briefing, walking 6.3 m in 2 s, the look curve (3.40 rad/s full, 0.68 at half), the dead zone, sprint,
+  crouch and prone, binoculars, the item wheel, scope, zoom by R3 and the d-pad, zero by the d-pad held, the
+  scoped turn cut by the zoom (0.15 rad/s), held breath, ZR firing, reload, pause and the Controller tab from
+  it, resume; no console errors. **Not yet passed by script:** the kill (the script first fired through the
+  start hill's grass, then aimed over a sitting Oberst; it now finds a spot 60-90 m off with a clear line and
+  aims at his chest), so the walk to the pick-up, the result screen and mission select are unchecked.
+- [ ] Not played with a real controller; rumble not felt on hardware; Safari's and Firefox's mapping are
+  stand-ins built from reports.

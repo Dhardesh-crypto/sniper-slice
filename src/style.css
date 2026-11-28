@@ -329,3 +329,25 @@ body.training #skip-training { display: inline-block; }
 #approaches .way b { display: block; font-size: 13px; }
 #approaches .way small { color: var(--dim); font-size: 11px; }
 #approaches .way:disabled:not(.on) { opacity: 0.45; }
+
+/* The Controller tab (ui/controller.js): settings on the left, the live pad on the right. */
+.pad-tab { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(260px, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 760px) { .pad-tab { grid-template-columns: 1fr; } }
+.pad-tab .dimmed { color: var(--dim); font-size: 0.85em; }
+#pad-live { position: sticky; top: 0; }
+#pad-live svg { width: 100%; height: auto; display: block; }
+#pad-live .body { fill: rgba(255, 255, 255, 0.05); stroke: rgba(255, 255, 255, 0.25); stroke-width: 1.5; }
+#pad-live .pb circle { fill: rgba(0, 0, 0, 0.35); stroke: rgba(255, 255, 255, 0.4); }
+#pad-live .pb text { fill: var(--ink); font-size: 10px; text-anchor: middle; font-family: inherit; }
+#pad-live .pb.on circle { fill: #ffcf6a; stroke: #ffcf6a; }
+#pad-live .pb.on text { fill: #111; font-weight: 600; }
+#pad-live .ps .ring { fill: rgba(0, 0, 0, 0.35); stroke: rgba(255, 255, 255, 0.4); }
+#pad-live .ps .dead { fill: rgba(255, 90, 60, 0.18); stroke: rgba(255, 90, 60, 0.5); stroke-dasharray: 2 2; }
+#pad-live .ps .dot { fill: rgba(255, 255, 255, 0.6); }
+#pad-live .ps.on .dot { fill: #ffcf6a; }
+#pad-live .ps.click .ring { stroke: #ffcf6a; stroke-width: 3; }
+#pad-live .ps .vec { stroke: #ffcf6a; stroke-width: 2; }
+#pad-live .readout { font-size: 12px; color: var(--dim); line-height: 1.6; margin-top: 8px; font-variant-numeric: tabular-nums; }
+#pad-live .readout [data-r="pressed"] { color: var(--ink); }
+#pad-remap label { grid-template-columns: 1fr 230px; }
+#pad-remap select { width: 100%; }

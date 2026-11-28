@@ -269,7 +269,7 @@ export class MapView {
     const wp = this.waypoint ? ` · waypoint ${Math.round(Math.hypot(this.waypoint.x - p.x, this.waypoint.z - p.z))} m` : '';
     g.fillText(`You are in ${this.gridRef(p.x, p.z)}${wp}`, L.x0 + 60 * d, L.y0 - 14 * d);
     g.textAlign = 'right';
-    g.fillText(onPad() ? fill('Stick: cursor · {SPACE}: set waypoint · {R}: clear · {C}: close') : 'Click: set waypoint · Right-click: clear · M: close', L.x0 + L.size, L.y0 - 14 * d);
+    g.fillText(onPad() ? fill('Stick: cursor · {OK}: set waypoint · {CLEAR}: clear · {OBJ}: objectives · {BACK}: close') : 'Click: set waypoint · Right-click: clear · M: close', L.x0 + L.size, L.y0 - 14 * d);
     g.textAlign = 'left';
     const legend = [['#ffffff', 'You'], [OBJ_COLORS.target, 'Target'], [OBJ_COLORS.radio, 'Radio'], [OBJ_COLORS.papers, 'Papers'], [OBJ_COLORS.tank, 'Panzer'], [OBJ_COLORS.extract, 'Extraction'],
       [OBJ_COLORS.weakspot, 'Weak spot'], [OBJ_COLORS.supply, 'Supplies'], [OBJ_COLORS.toolbox, 'Toolbox'], [OBJ_COLORS.crate, 'Weapon crate'], [OBJ_COLORS.bench, 'Workbench'], ['#ff4a3d', 'Tagged enemy'], ['#e8d07a', 'Body to search'], ['#ffe28a', 'Waypoint'], ['rgba(190,200,110,0.8)', 'Tall grass']];

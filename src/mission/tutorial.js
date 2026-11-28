@@ -75,7 +75,7 @@ export class Tutorial {
         done: () => tr().crouched && p.stance === 'prone',
       },
       { // 3: binoculars
-        text: `Hold {B} for the binoculars. Find the ${RANGE_DIST} m target on the range below (the signs give the distance) and keep it under the crosshair until it's tagged. Tagged enemies stay marked.`,
+        text: `{BINO} for the binoculars. Find the ${RANGE_DIST} m target on the range below (the signs give the distance) and keep it under the crosshair until it's tagged. Tagged enemies stay marked.`,
         enter: () => { const t = this.target(RANGE_DIST); if (t) t.tagged = false; },
         done: () => !!this.target(RANGE_DIST)?.tagged,
       },
@@ -168,7 +168,7 @@ export class Tutorial {
     h(seen.alarm, 'alarm', 'The siren is up: reinforcements are on the way. Cut the siren\'s wire at its junction box (hold {E}) or shoot the horn to stop it.');
     h(seen.suspicious, 'suspicious', 'A guard is suspicious: the marker over him fills as he looks. Get out of his sight, low and behind cover, and he gives up.');
     h(seen.hurt, 'heal', 'You\'re hurt: {H} uses a bandage, or a medkit when it\'s bad.');
-    h(seen.heavy, 'heavy', '{X}: press for the next kind of round, hold for the weapon wheel and your heavy weapon.');
+    h(seen.heavy, 'heavy', '{X}: the next kind of round · {WHEEL}: the weapon wheel and your heavy weapon.');
   }
 
   render() {
