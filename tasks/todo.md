@@ -1621,12 +1621,14 @@ calling an untouched pad pressed. (From reports and source notes, not a shelf of
   scoped turn cut by the zoom (0.15 rad/s), held breath, ZR firing, reload, pause and the Controller tab from
   it, resume; no console errors. **Not yet passed by script:** the kill (the script first fired through the
   start hill's grass, then aimed over a sitting Oberst; it now finds a spot 60-90 m off with a clear line and
-  aims at his chest). Then a Chrome run passed to the end: a pad-fired 63 m headshot (1 shot, 1 hit), reload,
-  pause, back at the start hill, the result screen and its focus on "Next mission" (pictures `docs/pad-*.jpg`).
-  Under an alarm the Oberst takes cover after a miss: the script now moves to another spot with a clear line,
-  and from the firing spot the player can't be killed (`player.damage` replaced: the run's weather and
-  patrols, not the pad, decided that). Safari and Firefox modes passed everything up to the shot; their
-  full runs, and B on "Next mission" loading Bell Tower, are not yet confirmed. One Firefox-mode run
-  stopped on a game error (an AudioParam set to a non-finite value) while walking; not found yet.
+  aims at his chest). **Then all three passed every step** (34 each: as Chrome, as Safari, as Firefox's raw
+  report; the build of 03260f8): the above, the throw prompt and ZL putting the throw away, zoom out and in on
+  ↓ / ↑, the zero on →, the Oberst down by ZR (2 shots, 1 hit, 40 m), Y reloading, back near the start hill
+  and the pick-up walked on the stick, the result screen, its focus on "Next mission" by d-pad and B loading
+  Bell Tower; no console errors. What the script does for itself (said in it): the aim is pointed by
+  `game.aimAt`, the player is put at a firing spot 30-80 m off with a clear line (another if the Oberst takes
+  cover under the alarm) and can't be killed from there, and is put back near the start hill after the
+  shot. Pictures: `docs/pad-*.jpg`. An earlier Firefox-mode run once stopped on a game error (an AudioParam
+  set to a non-finite value) while walking toward a far pick-up; not seen again, not found.
 - [ ] Not played with a real controller; rumble not felt on hardware; Safari's and Firefox's mapping are
   stand-ins built from reports.
