@@ -204,45 +204,64 @@ for (const [mi, mode] of MODES.entries()) {
     // The start hill has no line to the Oberst (its grass and slope are in the way), and walking to a
     // firing spot by script is not what is being tested: the player is put 60-90 m from him, at a spot
     // with a clear line to his chest (world.raycastSegment). From there it is the pad's again.
-    const target = await ev(`const o = game.world.soldiers.find(s => s.officer), q = o.root.position, W = game.world, T = game.THREE;
-      const chest = o.headPosition(new T.Vector3()).add(new T.Vector3(0, -0.3, 0)); let spot = null;   // (from his head: he may sit or crouch)
-      for (const r of [70, 60, 80, 90]) for (let k = 0; k < 32 && !spot; k++) {
-        const a = k / 32 * Math.PI * 2, x = q.x + Math.cos(a) * r, z = q.z + Math.sin(a) * r, y = W.groundAt(x, z);
-        const eye = new T.Vector3(x, y + 1.6, z), hit = W.raycastSegment(eye, chest);
-        if (!hit || hit.soldier === o) spot = { x, y, z };
-      }
-      if (!spot) return { d: q.distanceTo(game.player.pos), moved: false };
-      const p = game.player; p.pos.set(spot.x, spot.y, spot.z); p.prevPos?.copy(p.pos); game.advance(0.3);
+    const target = await ev(`window.__spot = () => {   // (a spot 50-90 m from him with a clear line to his chest)
+        const o = game.world.soldiers.find(s => s.officer), q = o.root.position, W = game.world, T = game.THREE;
+        const chest = o.headPosition(new T.Vector3()).add(new T.Vector3(0, -0.3, 0)); let spot = null;   // (from his head: he may sit or crouch)
+        for (const r of [70, 60, 80, 50, 90]) for (let k = 0; k < 32 && !spot; k++) {
+          const a = k / 32 * Math.PI * 2, x = q.x + Math.cos(a) * r, z = q.z + Math.sin(a) * r, y = W.groundAt(x, z);
+          const eye = new T.Vector3(x, y + 1.6, z), hit = W.raycastSegment(eye, chest);
+          if (!hit || hit.soldier === o) spot = { x, y, z };
+        }
+        if (spot) { const p = game.player; p.pos.set(spot.x, spot.y, spot.z); p.prevPos?.copy(p.pos); }
+        return !!spot;
+      };
+      const o = game.world.soldiers.find(s => s.officer), q = o.root.position;
+      window.__start = game.player.pos.clone();   // (where the start hill's pick-up is, for after the shot)
+      if (!__spot()) return { d: q.distanceTo(game.player.pos), moved: false };
+      const p = game.player;
+      // (and nothing can kill him from here on: a guard's lucky shot under the alarm would end the run
+      // before the pad's part of it is done; the run's random weather and patrols decide that, not the pad)
+      p.damage = () => {};
+      game.advance(0.3);
       return { d: q.distanceTo(p.pos), moved: true };`);
     console.log(`   the Oberst is ${target.d.toFixed(0)} m off${target.moved ? ' (the player put at a spot with a clear line to him)' : ' (no clear spot found)'}`);
     r = await ev(`const p = game.player, S = window.__pad; S.held = new Set(['zl']); game.advance(0.8);
       const aiming = game.arsenal.aiming, fov0 = game.arsenal.fov;
       S.held = new Set(['zl', 'rs']); game.advance(0.1); S.held = new Set(['zl']); game.advance(0.5); const fov1 = game.arsenal.fov;
       const y = p.yaw; S.axes = [1, 0, 0, 0].map((v, i) => i === 2 ? 1 : 0); game.advance(1); const scopedTurn = Math.abs(p.yaw - y); S.axes = [0, 0, 0, 0];
-      S.held = new Set(['zl', 'up']); game.advance(2 / 60); S.held = new Set(['zl']); game.advance(0.3); const fov2 = game.arsenal.fov;   // (a tap, ZL kept down)
+      // (taps with ZL kept down: ↓ zooms out from the 8x the R-stick click left, ↑ back in)
+      S.held = new Set(['zl', 'down']); game.advance(2 / 60); S.held = new Set(['zl']); game.advance(0.3); const fovOut = game.arsenal.fov;
+      S.held = new Set(['zl', 'up']); game.advance(2 / 60); S.held = new Set(['zl']); game.advance(0.3); const fov2 = game.arsenal.fov;
       const z0 = game.arsenal.zero; S.held = new Set(['zl', 'right']); game.advance(2 / 60); S.held = new Set(['zl']); game.advance(0.2); const z1 = game.arsenal.zero;
-      return { aiming, fov0, fov1, fov2, z0, z1, scopedTurn };`);
+      S.held = new Set(['zl', 'left']); game.advance(2 / 60); S.held = new Set(['zl']); game.advance(0.2);   // (and back, for the shot)
+      return { aiming, fov0, fov1, fovOut, fov2, z0, z1, scopedTurn };`);
     check(r.aiming, 'ZL held: scoped');
     check(r.fov1 !== r.fov0, `R-stick click scoped: zoom ${r.fov0.toFixed(1)}° → ${r.fov1.toFixed(1)}°`);
-    check(r.fov2 !== r.fov1, `scoped d-pad ↑ tapped: zoom ${r.fov1.toFixed(1)}° → ${r.fov2.toFixed(1)}°`);
+    check(r.fovOut > r.fov1 + 1 && r.fov2 < r.fovOut - 1, `scoped d-pad ↓ then ↑: zoom out ${r.fov1.toFixed(1)}° → ${r.fovOut.toFixed(1)}°, in → ${r.fov2.toFixed(1)}°`);
     check(r.z1 > r.z0, `scoped d-pad →: zero ${r.z0} → ${r.z1} m`);
     check(r.scopedTurn > 0 && r.scopedTurn < 0.6, `scoped, full right stick turns only ${r.scopedTurn.toFixed(2)} rad in 1 s (zoom-scaled)`);
     // The shot: aim helped at his chest, breath held on the L-stick, ZR fires. Up to six rounds, Y reloads when empty.
-    let shotsTaken = 0;
-    for (let k = 0; k < 8; k++) {
+    let shotsTaken = 0, firstShot = false;
+    for (let k = 0; k < 14; k++) {
       r = await ev(`const o = game.world.soldiers.find(s => s.officer); if (!o.alive) return { dead: true };
         const S = window.__pad, A = game.arsenal;
         if (A.weapon.mag === 0) { S.held = new Set(); game.advance(0.2); __tap('west'); game.advance(4); }
         S.held = new Set(['zl']); game.advance(0.3);
-        const c = o.headPosition(new game.THREE.Vector3()); game.aimAt(c.x, c.y - 0.3, c.z);
+        // Aim at his chest, or his head if only that shows (he may be in cover now); neither: nothing to shoot.
+        const T = game.THREE, eye = game.camera.position.clone();
+        const clear = (pt) => { const h = game.world.raycastSegment(eye, pt); return !h || h.soldier === o; };
+        const head = o.headPosition(new T.Vector3()), chest = head.clone().add(new T.Vector3(0, -0.3, 0));
+        const at = clear(chest) ? chest : clear(head) ? head : null;
+        if (!at) { S.held = new Set(); game.advance(1); const moved = __spot(); game.advance(0.5); return { dead: false, fired: 0, hidden: true, moved }; }   // (he took cover: another spot)
+        game.aimAt(at.x, at.y, at.z);
         S.held = new Set(['zl', 'ls']); game.advance(0.3); const breath = game.arsenal.breath < 1;
-        { const c2 = o.headPosition(new game.THREE.Vector3()); game.aimAt(c2.x, c2.y - 0.3, c2.z); }
+        game.aimAt(at.x, at.y, at.z);
         const shots0 = game.mission.stats.shots;
         S.held = new Set(['zl', 'ls', 'zr']); game.advance(0.1); S.held = new Set(['zl']); game.advance(1.5);
         return { dead: !o.alive, fired: game.mission.stats.shots - shots0, breath, kill: !!game.killCam?.active };`);
       if (r.dead && r.fired === undefined) break;
       shotsTaken += r.fired;
-      if (k === 0) { check(r.fired === 1, `ZR fired (${r.fired} shot), breath held on the L-stick: ${r.breath}`); }
+      if (!r.hidden && !firstShot) { firstShot = true; check(r.fired === 1, `ZR fired (${r.fired} shot), breath held on the L-stick: ${r.breath}`); }
       if (r.dead) break;
     }
     if (shotsTaken && pics) await pic('pad-5-shot.jpg');
@@ -262,6 +281,9 @@ for (const [mi, mode] of MODES.entries()) {
     r = await ev(`__tap('plus'); game.advance(0.2); return game.input.locked && document.getElementById('menu').classList.contains('hidden');`);
     check(r, '+ resumes');
     // The start hill is the extraction: walk there on the stick (it is where you started, close by).
+    // (back where he started by script: the start hill is the pick-up, and the walk there from the firing
+    // spot, round walls and over a river, is not what is being tested; the stick walks the last of it)
+    await ev(`const p = game.player; p.pos.copy(__start).add(new game.THREE.Vector3(12, 0, 12)); p.pos.y = game.world.groundAt(p.pos.x, p.pos.z); p.prevPos?.copy(p.pos); game.advance(0.2); return true;`);
     r = await ev(`const ex = game.mission.pickups.filter(p => !p.closed).sort((a, b) => a.at.distanceTo(game.player.pos) - b.at.distanceTo(game.player.pos))[0];
       for (let i = 0; i < 90 && !game.mission.done; i++) {
         const p = game.player, dx = ex.at.x - p.pos.x, dz = ex.at.z - p.pos.z;
@@ -270,24 +292,23 @@ for (const [mi, mode] of MODES.entries()) {
       }
       game.advance(0.5);
       return { done: game.mission.done, end: document.getElementById('end').classList.contains('on'), rating: document.getElementById('rating').textContent };`);
-    check(r.done && r.end, `walked to the pick-up on the stick: mission over, the result screen up (${r.rating})`);
+    check(r.done && r.end, `back near the start hill, walked to the pick-up on the stick: mission over, the result screen up (${r.rating})`);
     await pic('pad-7-result.jpg');
     // The result screen on the pad: the focus starts on its first button, the d-pad moves it.
     r = await ev(`__tap('right'); __tap('left'); const el = document.activeElement; return { id: el?.id, text: el?.textContent, focus: el?.classList.contains('padfocus') };`);
     check(r.focus && /next|again/.test(r.id ?? ''), `result screen: the d-pad focuses "${r.text}"`);
-    // The next mission's choice from the Mission tab: no browser dialog on the pad, B twice.
-    r = await ev(`document.getElementById('end').classList.remove('on'); document.getElementById('menu').classList.remove('hidden'); game.advance(0.2);
-      for (let i = 0; i < 12 && document.querySelector('.tab.on').dataset.tab !== 'mission'; i++) __tap('r');
-      const town = document.querySelector('.camp.playable'); if (!town) return { none: true };
-      for (let i = 0; i < 30 && document.activeElement !== town; i++) __tap('down');
-      if (document.activeElement !== town) return { reached: false };
-      __tap('south'); const asked = town.querySelector('.st').textContent; return { reached: true, asked, name: town.querySelector('b').textContent };`);
-    check(r.reached && r.asked === 'B again to start', `mission select: d-pad to ${r.name}, B asks "${r.asked}"`);
-    await pic('pad-8-mission-select.jpg');
+    // On to the next mission from the result screen: B on "Next mission" (focused above) loads it.
+    await pic('pad-8-next-mission.jpg');
+    try { await ev(`if (document.activeElement?.id !== 'next') throw new Error('focus not on Next mission'); __tap('south'); return true;`, 20000); } catch (e) { if (/focus/.test(e.message)) throw e; /* (the page reloading under the call) */ }
+    await sleep(4000);
+    r = await ev(`const t0 = performance.now(); while (!(window.game && document.getElementById('play'))) { if (performance.now() - t0 > 120000) return { loaded: false }; await new Promise(r => setTimeout(r, 300)); }
+      return { loaded: true, mission: sessionStorage.getItem('sniper-slice.mission'), sub: document.querySelector('#menu .sub').textContent };`);
+    check(r.loaded && r.mission === 'town', `B on Next mission: ${r.sub} loaded (${r.mission})`);
+
     const errors = events.filter(e => e.method === 'Runtime.exceptionThrown' || (e.method === 'Runtime.consoleAPICalled' && e.params.type === 'error'))
       .map(e => e.params.exceptionDetails?.exception?.description?.split('\n')[0] ?? e.params.args?.map(a => a.value ?? a.description).join(' '));
     check(!errors.length, `no console errors${errors.length ? ': ' + [...new Set(errors)].slice(0, 3).join(' | ') : ''}`);
-  } catch (e) { check(false, 'stopped: ' + e.message.split('\n')[0]); }
+  } catch (e) { check(false, 'stopped: ' + e.message.split('\n').slice(0, 6).join('\n      ')); }
 }
 stop();
 console.log(failed ? '\nSome steps failed.' : '\nEvery step passed.');

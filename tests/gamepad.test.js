@@ -394,14 +394,18 @@ test('Sniper Elite 5: L held is the item wheel', async () => {
   assert.ok(frame(['l']).held.has('KeyQ'));
 });
 
-test('Sniper Elite 5 d-pad: each way a weapon, again its next round; scoped, zoom and (held) zero', async () => {
+test('Sniper Elite 5 d-pad: each way a weapon, never a reload; held ↑ the next round; scoped, zoom and zero', async () => {
   const { frame } = await rig('chrome');
   const tapWith = (k, ctx, aiming = false) => { frame([], undefined, aiming, 1 / 60, ctx); const a = frame([k], undefined, aiming, 1 / 60, ctx); const b = frame([], undefined, aiming, 1 / 60, ctx); return new Set([...a.pressed, ...b.pressed]); };
   assert.ok(tapWith('up', { weapon: 'pistol' }).has('Digit1'), '↑ the rifle');
-  assert.ok(tapWith('up', { weapon: 'rifle' }).has('KeyX'), '↑ with the rifle in hand: its next round');
+  const again = tapWith('up', { weapon: 'rifle' });
+  assert.ok(!again.has('KeyX') && !again.has('KeyR') && !again.has('Digit1'), '↑ with the rifle in hand: nothing (it read as a reload)');
+  frame([]); const held = new Set(); for (let i = 0; i < 30; i++) frame(['up'], undefined, false, 1 / 60, { weapon: 'rifle' }).pressed.forEach(c => held.add(c)); frame([]);
+  assert.ok(held.has('KeyX') && !held.has('Digit1'), '↑ held: the next round');
   assert.ok(tapWith('left', { weapon: 'rifle' }).has('Digit2'), '← the pistol');
   assert.ok(tapWith('right', { weapon: 'rifle', heavy: true }).has('Digit3'), '→ the heavy weapon');
-  assert.ok(tapWith('right', { weapon: 'rifle', heavy: false }).has('KeyX'), '→ without one: next round');
+  assert.equal(tapWith('right', { weapon: 'rifle', heavy: false }).size, 0, '→ without a heavy weapon: nothing');
+  assert.equal(tapWith('left', { weapon: 'pistol' }).size, 0, '← with the pistol in hand: nothing');
   assert.ok(tapWith('down', {}).has('KeyH'), '↓ heals');
   assert.ok(tapWith('up', {}, true).has('Equal'), 'scoped ↑: zoom in');
   assert.ok(tapWith('down', {}, true).has('Minus'), 'scoped ↓: zoom out');

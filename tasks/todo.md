@@ -1590,7 +1590,8 @@ calling an untouched pad pressed. (From reports and source notes, not a shelf of
 - [x] Layouts, by position (the user chose position over letters): **Sniper Elite 5** (default; its "Classic"):
   A climb, B crouch / hold prone, X reload and the takedown when one is offered, Y interact / held with
   nothing to use the other shoulder, LB the item wheel, R3 binoculars on / off, RB the item (scoped: hold
-  breath, decided when it goes down), d-pad ↑ rifle ← pistol → heavy (again: next round), ↓ heal / hold
+  breath, decided when it goes down), d-pad ↑ rifle ← pistol → heavy (the one in hand: nothing; the user
+  found a second ↑ changing the round, which reloads, read as "↑ reloads"; held ↑ is the next round), ↓ heal / hold
   uniform, scoped or through the binoculars ↑ / ↓ zoom in / out, scoped ← / → the zero (the user: as in
   Sniper Elite; first built on ↑ / ↓ held); in the map X the
   objectives. Not in Sniper Slice, so not on the pad: the lethal melee (one takedown), Focus, tag, quick chat,
@@ -1606,6 +1607,9 @@ calling an untouched pad pressed. (From reports and source notes, not a shelf of
   dead-zoned values and what the pressed button does. All in localStorage with the other settings.
   (Fixed on the way: a remap redrew the lists and the focus fell back to Play.)
 - [x] While a throw is aimed the prompt says "RELEASE R · THROW · ZL · CANCEL" (keyboard: G, right mouse).
+- [x] Prompts on snow (the user: "hardly visible"): the prompt and the HUD messages under the crosshair have a
+  dark backing, the message sits below the prompt (they overlapped), the HUD text a double shadow, the item
+  box's small line brighter. Checked on a winter Vineyard: `docs/pad-snow-prompt.jpg`.
 - [x] `tests/gamepad.test.js`: 32 tests (70 in all with the rest): every button and the hat in each browser's
   form, the swap setting, the sticks and curve, the names, every layout, held vs tapped, the shared buttons,
   binoculars, the d-pad, R's breath, the remap, the settings reaching the pad.
@@ -1617,6 +1621,12 @@ calling an untouched pad pressed. (From reports and source notes, not a shelf of
   scoped turn cut by the zoom (0.15 rad/s), held breath, ZR firing, reload, pause and the Controller tab from
   it, resume; no console errors. **Not yet passed by script:** the kill (the script first fired through the
   start hill's grass, then aimed over a sitting Oberst; it now finds a spot 60-90 m off with a clear line and
-  aims at his chest), so the walk to the pick-up, the result screen and mission select are unchecked.
+  aims at his chest). Then a Chrome run passed to the end: a pad-fired 63 m headshot (1 shot, 1 hit), reload,
+  pause, back at the start hill, the result screen and its focus on "Next mission" (pictures `docs/pad-*.jpg`).
+  Under an alarm the Oberst takes cover after a miss: the script now moves to another spot with a clear line,
+  and from the firing spot the player can't be killed (`player.damage` replaced: the run's weather and
+  patrols, not the pad, decided that). Safari and Firefox modes passed everything up to the shot; their
+  full runs, and B on "Next mission" loading Bell Tower, are not yet confirmed. One Firefox-mode run
+  stopped on a game error (an AudioParam set to a non-finite value) while walking; not found yet.
 - [ ] Not played with a real controller; rumble not felt on hardware; Safari's and Firefox's mapping are
   stand-ins built from reports.

@@ -16,7 +16,7 @@
 //   B            crouch (C) · hold: prone (Z)                                         [A]
 //   X            reload (R) · hold: detonate (K) · with a takedown on offer: that (F) [Y]
 //   Y            interact: press and hold both work as E does · held with nothing to use: the other shoulder   [X]
-//   d-pad        ↑ rifle, ← pistol, → heavy weapon (again: next round) · hold ← weapon wheel, → satchel fuse (L)
+//   d-pad        ↑ rifle, ← pistol, → heavy weapon · hold ↑ next round, ← weapon wheel, → satchel fuse (L)
 //                ↓ heal (H) · hold: uniform (U) · scoped or binoculars: ↑ / ↓ zoom in / out · scoped: ← / → zero
 //   View / Menu  map (M) / pause                                                       [− / +]
 // While the menu is up (no pointer lock and no pad play) the game gets nothing: the buttons drive
@@ -175,10 +175,12 @@ export class Gamepad {
         // (a press used here is not also a tap, nor a hold for the wheel or the fuse, when the scope comes down)
         for (const i of [PAD.UP, PAD.DOWN, PAD.LEFT, PAD.RIGHT]) if (now[i]) this.used[i] = true;
       } else {
-        const take = (digit, w) => (ctx.weapon === w ? pulse('KeyX') : press(digit));
-        if (tapped(PAD.UP)) take('Digit1', 'rifle');
-        if (tapped(PAD.LEFT)) take('Digit2', 'pistol');
-        if (tapped(PAD.RIGHT)) (ctx.heavy ? take('Digit3', 'heavy') : pulse('KeyX'));
+        // ↑ ← → only ever take a weapon up (the one in hand: nothing; the user found a second ↑ changing
+        // the round, which reloads, read as "↑ reloads"); held ↑ is the next kind of round.
+        if (tapped(PAD.UP) && ctx.weapon !== 'rifle') press('Digit1');
+        if (tapped(PAD.LEFT) && ctx.weapon !== 'pistol') press('Digit2');
+        if (tapped(PAD.RIGHT) && ctx.heavy && ctx.weapon !== 'heavy') press('Digit3');
+        if (heldOnce(PAD.UP)) pulse('KeyX');
         if (tapped(PAD.DOWN)) press('KeyH');
         if (heldLong(PAD.DOWN)) hold('KeyU');
       }
