@@ -173,6 +173,33 @@ const wild = compose(land, [
   ...TRACKS.map(t => roadBed({ path: t.path, width: 2, shoulder: 3 })),
 ]);
 
+// Outside the walls, the way a hill town spills down its approach: the borgo, a straggle of
+// houses along the road below the west gate (2–3 floors, stepping down the slope, gaps for
+// yards and gardens), and the cemetery on the slope below the north wall, walled, cypresses
+// round it. Scenery: none of it is entered, and none of it stands on the road, the lane or a
+// guard's path. Worked out here so the trees keep off it.
+const BORGO = (() => {
+  const rng = makeRng(1271), out = [];
+  for (const side of [-1, 1]) {
+    let x = F.x - HX - 14;
+    while (x > F.x - HX - 104) {
+      const w = 6 + rng() * 3.5, d = 7 + rng() * 2.5, cx = x - w / 2;
+      if (rng() < (x < F.x - HX - 70 ? 0.45 : 0.18)) { x -= 4 + rng() * 9; continue; }   // a yard; the houses thin out down the hill
+      out.push({ x: cx, z: roadZ(cx) + side * (7.5 + d / 2 + rng() * 2.5), w, d, floors: 2 + (rng() < 0.4 ? 1 : 0), hip: rng() < 0.3 });
+      x -= w + (rng() < 0.3 ? 1.5 + rng() * 2 : 0);
+    }
+  }
+  return out;
+})();
+const CEMETERY = { x: F.x - 18, z: F.z - HZ - 52, w: 34, d: 24 };
+const inBorgo = (x, z, m = 0) => BORGO.some(h => Math.abs(x - h.x) < h.w / 2 + m && Math.abs(z - h.z) < h.d / 2 + m);
+// Inside the cemetery wall, only the cypresses' row (1–3 m in from it) may grow.
+const inCemetery = (x, z, m = 0) => {
+  const dx = CEMETERY.w / 2 - Math.abs(x - CEMETERY.x), dz = CEMETERY.d / 2 - Math.abs(z - CEMETERY.z), e = Math.min(dx, dz);
+  if (Math.abs(x - CEMETERY.x) < 4.5 + m && Math.abs(z - (CEMETERY.z - CEMETERY.d / 2 + 4)) < 4.5 + m) return true;   // (the chapel)
+  return e > -1 - m && !(e > 1 && e < 3 && m <= 1.5);
+};
+
 const map = {
   ruinDust: 1,                         // (ruins.js: the low sun)
   wallStyle: 'umbria',                 // its walls' photographs (public/textures/styles/)
@@ -185,6 +212,17 @@ const map = {
   heightAt: wild,
   waters: wild.waters, wade: 0.9,      // the river (world/waters.js): waded anywhere, by you and by them
   roads: TRACKS,
+  // Cypresses round the inside of the cemetery wall, and one or two by the borgo's houses.
+  planting(k, c) {
+    const { x, z, w, d } = CEMETERY, i = 2;
+    k.line('cypress', [[x - w / 2 + i, z - d / 2 + i], [x + w / 2 - i, z - d / 2 + i], [x + w / 2 - i, z + d / 2 - i], [x - w / 2 + i, z + d / 2 - i], [x - w / 2 + i, z - d / 2 + i]],
+      { step: 4.5, jitter: 0.15, gap: 0.04, gapLen: [1, 1], s: [0.75, 1], sp: 3 });
+    // Olive gardens on the slopes under the walls, south, east and north (the west is the road and
+    // the borgo), their rows along the contour.
+    for (const [ox, oz, w, d] of [[F.x + 15, F.z + HZ + 38, 120, 42], [F.x + HX + 36, F.z + 5, 40, 110], [F.x + 45, F.z - HZ - 35, 70, 32]])
+      k.grid('olive', { x: ox, z: oz, w, d, angle: c.contour(ox, oz), dx: 7.5, dz: 8, miss: 0.1, s: [0.3, 0.85] });
+    for (const h of BORGO) if (c.rng() < 0.25) k.group('cypress', h.x + (c.rng() - 0.5) * h.w, h.z + Math.sign(h.z - roadZ(h.x)) * (h.d / 2 + 3.5), 1 + Math.floor(c.rng() * 2), 3, { sp: 2.5 });
+  },
   // Built cover (world/cover.js): field and terrace walls, crates, the windmill across the river,
   // the ruined farm; reeds along the river hide you.
   cover: {
@@ -212,6 +250,7 @@ const map = {
     if (Math.hypot(x - START.x, z - START.z) < 12 + margin) return true;
     if (laneDist(x, z) < 3 + margin || Math.hypot(x - FARM.x, z - FARM.z) < 30 + margin) return true;   // the lane, the farmyard
     if (Math.hypot(x - CROSS.x, z - CROSS.z) < 14 + margin || Math.hypot(x - KNOLL.x, z - KNOLL.z) < 8 + margin) return true;
+    if (inBorgo(x, z, 1 + margin) || inCemetery(x, z, margin)) return true;
     return false;
   },
   paint(c, x, z, { road, rock, dirt }) {
@@ -363,6 +402,30 @@ function site(scene) {
   };
   // A radio mast on the roof.
   { const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 7, 6), M.metal); mast.position.set(hx + 8, y + 2 * hh + 3.5, hz + 3); b.group.add(mast); }
+
+  // The borgo and the cemetery (BORGO, CEMETERY above), on their own slope: each house on the
+  // lowest ground under it, its walls going down into the hill.
+  for (const h of BORGO) {
+    const gy = Math.min(...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => wild(h.x + sx * h.w / 2, h.z + sz * h.d / 2))) - 0.3;
+    const hgt = h.floors * 3.1 + 0.3, mat = plasterFor(h.x * 1.3, h.z * 1.9);
+    b.box(h.w, hgt, h.d, mat, h.x, gy, h.z);
+    if (h.hip) b.hip(h.w, Math.min(2, Math.min(h.w, h.d) * 0.28), h.d, M.roof, h.x, gy + hgt, h.z);
+    else b.gable(h.w, 1.8, h.d, M.roof, h.x, gy + hgt, h.z, 0, { wall: mat });
+    b.windows(h.x, h.z, h.w, h.d, gy + 0.3, h.floors);
+  }
+  {
+    const { x, z, w, d } = CEMETERY, t = 0.5;
+    for (const [cx, cz, ww, dd] of [[x, z - d / 2, w, t], [x, z + d / 2, w, t], [x - w / 2, z, t, d], [x + w / 2, z, t, d]]) {
+      const gy = Math.min(wild(cx - ww / 2, cz - dd / 2), wild(cx + ww / 2, cz + dd / 2)) - 0.4;
+      if (cz === z + d / 2) {                                   // the south wall, toward the town: a gate in it
+        for (const s2 of [-1, 1]) b.box(w / 2 - 1.6, 2.3, t, M.plaster, x + s2 * (w / 4 + 0.8), gy, cz);
+      } else b.box(ww, 2.3, dd, M.plaster, cx, gy, cz);
+    }
+    const chapel = { x: x, z: z - d / 2 + 4 };                  // the chapel against the north wall
+    const cg = wild(chapel.x, chapel.z) - 0.3;
+    b.box(5, 4.2, 6, M.plaster, chapel.x, cg, chapel.z);
+    b.gable(6, 1.8, 5, M.roof, chapel.x, cg + 4.2, chapel.z, Math.PI / 2, { wall: M.plaster });
+  }
 
   // Rows of terraced houses with alleys between them. Some have flat roofs (and a ladder up).
   const roofs = [];

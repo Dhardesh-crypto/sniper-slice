@@ -2,9 +2,11 @@
 // including tall-grass patches that will hide a crouched or prone player.
 import * as THREE from 'three';
 import { foliageTexture } from './foliage-mips.js';
-import { heightAt, normalAt, COMPOUND, START_HILL, roadCenterZ, inPlayArea, MAP_HALF_X, MAP_HALF_Z, PLAY_HALF_X, PLAY_HALF_Z, keepClear, activeMap, activeBiome, waterSurfaceAt } from './terrain.js';
+import { heightAt, normalAt, COMPOUND, START_HILL, roadCenterZ, inPlayArea, MAP_HALF_X, MAP_HALF_Z, PLAY_HALF_X, PLAY_HALF_Z, keepClear, activeMap, activeBiome, waterSurfaceAt, roadList, waterBodies } from './terrain.js';
+import { makeKit, landHelpers } from './planting.js';
+import { recipeFor } from './biomes.js';
 import { areaKm2 } from './biomes.js';
-import { fbm, makeRng, valueNoise } from './noise.js';
+import { fbm, makeRng, valueNoise, smoothstep } from './noise.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { textures } from './textures.js';
 import { treeParts } from './props.js';
@@ -205,6 +207,55 @@ const CHUNK = 125;
 const HIDDEN = new THREE.MeshBasicMaterial({ visible: false });
 const LOD_NEAR = 55;     // m: closer chunks draw a Blender tree whole, farther ones its far cards
 
+const _tilt = new THREE.Quaternion(), _ax = new THREE.Vector3();
+// Run a recipe and keep what can stand: { kind → [{ x, y, z, s, lean }] }.
+function plantRecipe(recipe, rng) {
+  const HX = MAP_HALF_X - 10, HZ = MAP_HALF_Z - 10, map = activeMap();
+  // The woods keep off the target area and the line from the start to it (the long look in).
+  const F = COMPOUND, S = START_HILL, lx = F.x - S.x, lz = F.z - S.z, L2 = lx * lx + lz * lz || 1;
+  const open = (x, z) => {
+    const t = Math.max(0, Math.min(1, ((x - S.x) * lx + (z - S.z) * lz) / L2)), dl = Math.hypot(x - S.x - lx * t, z - S.z - lz * t);
+    return Math.min(smoothstep(F.r + 50, F.r + 140, Math.hypot(x - F.x, z - F.z)), smoothstep(16, 38, dl));
+  };
+  const kit = makeKit({ rng, HX, HZ, open });
+  const ctx = { rng, at: biomeAt, map, roads: roadList(), hedges: map.hedges ?? [], waters: waterBodies(), sea: map.waterLevel ?? null,
+    height: heightAt, ...landHelpers(heightAt), start: START_HILL, focus: COMPOUND, HX, HZ, o: activeBiome()?.o ?? {} };
+  map.planting?.(kit, ctx);            // the map's own first (an avenue to its villa, the trees by its houses)
+  recipe(kit, ctx);
+  const wet = map.waters?.length ? waterSurfaceAt : null, sea = map.waterLevel;
+  // Nothing on the guards' beats (map.routes: metres from the focus, each a loop).
+  const beats = [];
+  for (const R of Object.values(map.routes ?? {})) for (let i = 0; i < R.length; i++) {
+    const a = R[i], b = R[(i + 1) % R.length];
+    beats.push([COMPOUND.x + a[0], COMPOUND.z + a[1], COMPOUND.x + b[0], COMPOUND.z + b[1]]);
+  }
+  const onBeat = (x, z) => beats.some(([ax, az, bx, bz]) => {
+    const dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L));
+    return Math.hypot(x - ax - dx * t, z - az - dz * t) < 1.6;
+  });
+  const C = 6, taken = new Map(), byKind = new Map();
+  for (const t of kit.out) {
+    if (Math.abs(t.x) > HX || Math.abs(t.z) > HZ) continue;
+    if (keepClear(t.x, t.z, 1.5) || Math.hypot(t.x - START_HILL.x, t.z - START_HILL.z) < 14 || onBeat(t.x, t.z)) continue;
+    const y = heightAt(t.x, t.z);
+    if (sea != null && y < sea + 0.6) continue;
+    if (wet) { const w = wet(t.x, t.z); if (w != null && y < w + 0.3) continue; }
+    const sp = t.sp ?? 3, cx = Math.floor(t.x / C), cz = Math.floor(t.z / C), k = Math.ceil(sp / C);
+    let close = false;
+    for (let i = -k; i <= k && !close; i++) for (let j = -k; j <= k && !close; j++) {
+      for (const o of taken.get(`${cx + i},${cz + j}`) ?? []) if ((o.x - t.x) ** 2 + (o.z - t.z) ** 2 < sp * sp) { close = true; break; }
+    }
+    if (close) continue;
+    const key = `${cx},${cz}`;
+    if (!taken.has(key)) taken.set(key, []);
+    taken.get(key).push(t);
+    t.y = y;
+    if (!byKind.has(t.name)) byKind.set(t.name, []);
+    byKind.get(t.name).push(t);
+  }
+  return byKind;
+}
+
 export function buildTrees(scene) {
   const rng = makeRng(1944);
   const trees = [];      // {x, z, r} for player collision
@@ -227,11 +278,24 @@ export function buildTrees(scene) {
     }
     return false;
   };
-  for (const type of makeTreeTypes(new Set(Object.keys(forest?.counts ?? {})))) {
-    if (forest) type.count = forest.counts[type.name] ?? 0;
+  // A recipe (planting.js): woods, rows, orchards and clumps, planted in the order the recipe gives
+  // them, each kept only if it's clear of the roads, the clearings, the water and its neighbours.
+  const recipe = recipeFor(activeMap())?.plant ?? null;
+  const planted = recipe ? plantRecipe(recipe, rng) : null;
+  const wantKinds = planted ? new Set(planted.keys()) : new Set(Object.keys(forest?.counts ?? {}));
+  for (const type of makeTreeTypes(wantKinds)) {
+    if (planted) type.count = planted.get(type.name)?.length ?? 0;
+    else if (forest) type.count = forest.counts[type.name] ?? 0;
     if (!type.count) continue;
     const placed = [];
-    let tries = 0;
+    if (planted) for (const t of planted.get(type.name)) {
+      const sc = type.scale[0] + t.s * (type.scale[1] - type.scale[0]);
+      q.setFromAxisAngle(up, rng() * Math.PI * 2);
+      if (t.lean) { const a = Math.hypot(t.lean[0], t.lean[1]); if (a > 1e-4) q.premultiply(_tilt.setFromAxisAngle(_ax.set(t.lean[1] / a, 0, -t.lean[0] / a), a)); }
+      placed.push({ x: t.x, z: t.z, m: m.compose(p.set(t.x, t.y - 0.1, t.z), q, s.set(sc, sc, sc)).clone() });
+      trees.push({ x: t.x, z: t.z, r: type.trunkR * sc });
+    }
+    let tries = planted ? Infinity : 0;
     while (placed.length < type.count && tries++ < type.count * 60) {
       const x = (rng() * 2 - 1) * (MAP_HALF_X - 10), z = (rng() * 2 - 1) * (MAP_HALF_Z - 10);
       // Groves: density follows noise; olives cluster, cypresses line up along the road.

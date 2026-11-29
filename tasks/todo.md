@@ -1639,3 +1639,101 @@ calling an untouched pad pressed. (From reports and source notes, not a shelf of
 - Which lamps have a man (measured at light-up, every mission): Vineyard both towers, Town the bell tower, Forest the three counter-sniper towers, Railway the tower lookout, Coast both. The ground searchlight props (Harbour, Flak ×2, Bridge, Airfield ×2, Radar ×2) have nobody within 12 m and sweep on their own as before.
 - [x] Checked: Vineyard at dusk, tower guard killed: yaw held at 9.9°, pitch −8.5° → −80.2° in 1.75 s, the other tower's lamp still sweeping; pictures side-on at dusk (beam out over the fields, tipping, pointing down at the tower's foot). npm test 70/70; smoke: all nine missions clean, no console errors or failed requests (Flak's 54 ms worst frame is the usual one-off headless shader compile).
 - Not checked: played by hand. A lookout who leaves his tower when the alarm goes up also leaves his lamp pointing down until he's back.
+
+## 29 November 2026: realistic scenery on every map
+
+**What's wrong (pictures of all nine maps, before):** every map plants its trees the same way: a
+noise mask, and inside it trees dropped one at a time at random with a spacing check. From any
+height that reads as savanna: lone trees dotted evenly over bare grass, no woods with edges, no
+rows, no orchards. The Tuscan maps (Vineyard, Bell Tower, Low Tide) scatter single umbrella pines
+and cypresses everywhere. Low Tide's warehouses stand evenly spaced on an empty quay, with green
+savanna behind instead of Liguria's terraces; Bell Tower is a square walled block on a flat top;
+Iron Road's hedges are bare lines with trees sprinkled in the fields between.
+
+**Reference (researched; numbers marked est. are typical values, not quoted):**
+- Tuscany 1944 is mixed farming (coltura promiscua), not monoculture: olives on a grid 6–7 × 7–8 m
+  (old groves 140–200 trees/ha), one row per terrace; cypress as double avenues ~4 m apart along
+  drives, 1–3 sentinels 10–20 m from a farmhouse, clumps of 3–5 on knolls; stone pines alone or in
+  2–4s on crests and by roads; oak/holm-oak woods only on steep ground and in gullies, as strips
+  down the stream lines.
+- Liguria (Porto Venere): dry-stone terraces of vine and olive from just above the shore, 2–5 m
+  strips; tower-houses 4–7 floors, 5–7 m wide, wall to wall on the waterfront, ochre/red/pink, each
+  ±1 floor; stepped lanes straight uphill; maquis above, Aleppo/maritime pines on rocky spurs
+  8–20 m apart; warehouses long side to the quay, sizes varying.
+- Bocage: ~1 ha fields, hedge banks with oak/ash every 5–15 m; tall-stem apple orchards by farms
+  7–10 m apart; poplar rows along streams 5–8 m apart.
+- Alpine gorge: alder/willow belts 5–20 m on the river, spruce on north slopes, larch/pine on
+  south ones; a closed forest with clearings and hard edges.
+- Heath airfield: open heather, lone birch/pine 30–100 m apart, denser saplings at wood edges,
+  straight-edged pine plantation blocks 3–5 rows deep as wind breaks.
+- Coast cliffs: nothing tall within ~100 m of the edge; wind-bent pines in hollows inland.
+- Karst ridge: scrub, dry-stone walls, black-pine planted blocks, scattered juniper.
+
+**The plan**
+1. [x] A planting kit in `world/vegetation.js` that places trees in *patterns* instead of one by
+   one: `stand` (woods: a dense core and a thinning, ragged edge, from a few clustered seeds),
+   `line` (along a road, track, hedge or stream, with gaps), `grid` (an orchard on a planted grid,
+   rows turned to the slope or the field, a few trees missing), `sentinel` (1–3 by a building),
+   `lone` (rare singles in the open). Each tree also gets a size spread (young at edges, old in
+   cores) and a slight lean on exposed ground.
+2. [x] Each biome's recipe rewritten with the kit (tuscan default, coast, heath, bocage, limestone,
+   alpine) from the rules above; the forest map's own forest given clearings and hard edges.
+3. [x] Tuscan maps: olive groves on the terraces and the gentle south slopes, cypress avenues on
+   the drives to the farm and the villa, sentinels by houses, oak strips in the gullies, pines in
+   small groups on crests; Vineyard's vine plots kept.
+4. [x] Low Tide: Ligurian hillside: olive/vine terraces above the docks, maquis and pine on the
+   rocky spurs; warehouses given different lengths, depths and setbacks (patrol routes and the two
+   walk-ins with pickups kept where they are); a waterfront of tower-houses (scenery, not
+   enterable) west of the docks along the shore road, climbing the slope.
+5. [x] Bell Tower: the square softened: houses outside the wall line stepping down the slope,
+   gardens and olives round the town, cypresses at the cemetery; the streets inside unchanged
+   (routes, intel, sightlines).
+6. [x] Iron Road: trees along the hedges, an apple orchard by each farm, poplars along the stream.
+7. [x] The rest (Black Pine, Flak Line, Broken Span, Night Owl, Sea Wall): their biome recipes
+   from step 2, checked one by one.
+8. [x] Checks: before/after pictures of each map from the same views (docs/scenery-*.jpg), no
+   tree in a path, door, route or on a pickup (navcheck), frame time no worse than before
+   (bench.js), `npm test`.
+
+**Kept as they are:** every building you can enter, every patrol route, pickup, objective and
+spawn; the streets inside Bell Tower; the trench lines, runway and rail lines. Changes to where
+buildings stand stay outside the paths the guards walk.
+
+**Result**
+- `src/world/planting.js` (new, pure, `tests/planting.test.js`): woods (a closed core of older trees,
+  a thinner ragged edge, the odd sapling in front, open ground round it), lines (in runs, gaps,
+  either side), orchards on a turned grid, clumps, lone trees, field parcels; `landHelpers` reads
+  crests and gullies (relief), the contour and the slope off the height function.
+- `src/world/recipes.js` (new): a recipe per country from the reference above: tuscan, liguria,
+  coast, heath, bocage, limestone, alpine. `biomes.js` picks it (`recipeFor`: a map's own `plant`,
+  its biome's, or tuscan; Black Pine keeps its own `forest`). `vegetation.js` plants what a recipe
+  gives in order, each tree clear of the roads, the map's clearings, the water, 1.6 m off every
+  guard's beat and at its own spacing; the woods keep off the target area and the line from the
+  start to it (the long look in). A map's own `planting(kit, c)` goes first.
+- What changed on the maps (pictures: `docs/scenery-<map>.jpg`, before above, after below):
+  - Vineyard: olive groves on the grid with rows along the contour, wheat fields with rows of
+    trees, cypress avenues on the road and the tracks, pines in twos to fours on the crests,
+    cypress clumps on knolls, oak woods (the beech model) in the gullies at the edges.
+  - Bell Tower: the same country; a borgo of houses straggling down the road below the west gate,
+    a walled cemetery with a chapel and a ring of cypresses below the north wall, olive gardens on
+    the slopes under the walls. The streets inside are as they were.
+  - Low Tide (`plant: 'liguria'`): terraced olives over the hillside, pines on the rocky spurs; a
+    village of tower-houses (4–6 floors, slate roofs, each its own colour and height) along the
+    shore road west of the gate, lanes up the hill and smaller houses stepping up behind; the two
+    shut warehouses each their own size and set-back (the walk-ins, the burnt shed, the pickups
+    and the patrols where they were).
+  - Iron Road: trees standing in the hedges, poplar rows (birch) along the tracks, copses, willows
+    round the pond, instead of trees sprinkled through the fields.
+  - Night Owl: spruce plantation blocks (fir) a few rows deep, birch woods spreading saplings
+    over the heath, a lone birch or pine far apart. Sea Wall: nothing tall near the cliffs, pines
+    in the hollows inland, bent away from the sea. Flak Line: hardly a tree, small olive groves in
+    the hollows, pines on the crests, cypress by the tracks. Broken Span: closed larch woods with
+    hard edges and clearings, fir on the north slopes, alder (birch) along the river.
+- Checks (headless Chromium, all nine maps, old code served from `git archive HEAD` side by side):
+  no tree on a guard's beat, on a pickup or in a building (the one pickup each on Low Tide, Black
+  Pine and Broken Span that a tree stood by was so before too); no beat runs through a new
+  building (the counts of beats through doors are as before); frame time the same within the
+  noise (Bell Tower back to back: 21.4/17.7 ms new, 23.0/21.5 old), draw calls the same,
+  triangles up 10–40% on the Tuscan maps (more trees, far cards beyond 55 m). `npm test`: 78 pass.
+- Not done: Black Pine's forest is as it was (it is a forest; its density is its gameplay). Not
+  played by hand; the pictures are headless renders.

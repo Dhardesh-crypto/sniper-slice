@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { compose, ridge, cliffBand, plateau, terraces, marshFlat, roadBed, slopeAt } from '../world/landforms.js';
 import { buildCover } from '../world/cover.js';
 import { fbm, lerp, smoothstep, makeRng } from '../world/noise.js';
-import { M, Builder, sirenPole } from '../world/kit.js';
+import { M, Builder, sirenPole, plasterFor } from '../world/kit.js';
 import { rubble, shellHouse } from '../world/ruins.js';
 import { building, furniture, ladder } from '../world/buildings.js';
 import { Soldier } from '../world/soldier.js';
@@ -68,6 +68,34 @@ const heightAt = compose(quay, [
   ...TRACKS.map(t => roadBed({ path: t.path, width: 2, shoulder: 3 })),
 ]);
 
+// The village west of the gate, the way a Ligurian harbour village stands: a wall of tall, narrow
+// tower-houses along the shore road (4–6 floors, 5.5–7 m wide, each its own height and colour,
+// slate roofs), lanes running straight up the hill between them, and smaller houses stepping up
+// the slope behind, with gaps for their gardens. Scenery: none of it is entered; the guards don't
+// come here (the nav grid stops at the docks). Worked out once, here, so the trees keep off it too.
+const LANES = [-292, -334, -371, -409];          // x of the lanes up the hill (carruggi), 2.6 m wide
+const VILLAGE = (() => {
+  const rng = makeRng(1503), out = [];
+  const inLane = (x0, x1) => LANES.some(l => x1 > l - 1.3 && x0 < l + 1.3);
+  const row = (xa, xb, zOf, floors, gapP, dRange) => {
+    let x = xa;
+    while (x > xb) {
+      const w = 5.5 + rng() * 1.6, x1 = x, x0 = x - w;
+      if (inLane(x0, x1)) { x = Math.min(...LANES.filter(l => x1 > l - 1.3 && x0 < l + 1.3)) - 1.3; continue; }
+      if (rng() < gapP) { x -= 3 + rng() * 6; continue; }                       // a garden, a yard
+      const d = dRange[0] + rng() * (dRange[1] - dRange[0]), cx = (x0 + x1) / 2;
+      out.push({ x: cx, z: zOf(cx) + d / 2 + (rng() - 0.5) * 1.2, w, d, floors: floors[0] + Math.floor(rng() * (floors[1] - floors[0] + 1)) });
+      x = x0;
+    }
+  };
+  row(-262, -442, (x) => roadZ(x) + 9, [4, 6], 0.03, [9, 11]);                   // the front on the road
+  row(-268, -428, (x) => roadZ(x) + 27, [3, 4], 0.2, [7, 9]);                    // the hill behind, stepping up
+  row(-280, -404, (x) => roadZ(x) + 43, [2, 3], 0.35, [7, 8]);
+  row(-300, -380, (x) => roadZ(x) + 58, [2, 3], 0.55, [6, 8]);
+  return out;
+})();
+const inVillage = (x, z, m = 0) => VILLAGE.some(h => Math.abs(x - h.x) < h.w / 2 + m && Math.abs(z - h.z) < h.d / 2 + m);
+
 const map = {
   damage: { craters: [[-100, 67, 4.5], [-170, 66, 4]] },   // the ground the war left (terrain.js)
   wallStyle: 'liguria',                 // its walls' photographs (public/textures/styles/)
@@ -79,6 +107,7 @@ const map = {
   // The salt marsh (world/waters.js: its own level, above the sea's); the bluff's faces are walls
   // to you and to them, the gully and the bluff's ends the ways up.
   waters: heightAt.waters, maxSlope: 1.0,
+  plant: 'liguria',                    // terraced olives on the hillside, pines on the rocky spurs (world/recipes.js)
   navBlocked: (x, z) => z > 100 && slopeAt(heightAt, x, z, 1.5) > 1.0,
   roads: TRACKS,
   // Built cover (world/cover.js): terrace and field walls, crates, the windmill, a ruined house on
@@ -106,6 +135,7 @@ const map = {
     if (Math.abs(x) < DX + 6 + margin && z < DZ1 + 6 + margin) return true;
     if (inMole(x, z) || heightAt(x, z) < 1.5) return true;
     if (x < -DX && Math.abs(z - roadZ(x)) < 5 + margin) return true;
+    if (inVillage(x, z, 1 + margin)) return true;
     return Math.hypot(x - START.x, z - START.z) < 12 + margin;
   },
   paint(c, x, z, { road, rock, dirt }) {
@@ -186,11 +216,26 @@ function site(scene) {
       shellHouse(b, { x: wx, z: wz, y, w: 34, d: 16, h: 7, seed: 31, tint: '#cdbb9b', burnt: true, fallen: 2, doors: ['n'], breach: 's', windows: 5.6 });
       rubble(b, { y, seed: 33, burnt: true, lobes: [{ x: wx - 9, z: wz + 2, r: 5.5, h: 1.8 }], keepOff: [[wx - 1.2, wz - 9, wx + 1.2, wz + 10]], scatter: [[wx - 6, wz + 9, 7, 14]] });
     } else {
-      b.box(34, 7, 16, M.plaster2, wx, y, wz);
-      b.gable(34, 3, 16, M.roof, wx, y + 7, wz);
-      b.box(4, 4.5, 0.1, M.darkWood, wx - 6, y, wz - 8.06, { solid: false });
+      // The shut ones each their own size and set back their own way (no two sheds on a real quay
+      // were built alike): a long high grain store, a short low one.
+      const [w, h, d, dz, mat] = wx === -190 ? [42, 8.5, 18, 2, M.plaster] : [27, 6, 13, -2.5, plasterFor(wx, 7)];
+      b.box(w, h, d, mat, wx, y, wz + dz);
+      b.gable(w, d * 0.18, d, M.roof, wx, y + h, wz + dz, 0, { wall: mat });
+      b.box(4, Math.min(4.5, h - 1.5), 0.1, M.darkWood, wx - 6, y, wz + dz - d / 2 - 0.06, { solid: false });
+      if (wx === -190) b.box(4, 4.5, 0.1, M.darkWood, wx + 12, y, wz + dz - d / 2 - 0.06, { solid: false });
     }
   }
+  // The village (VILLAGE, above): each house stands on the lowest ground under it, its walls going
+  // down into the slope; slate roofs, the ridge along the row, a low pitch.
+  const slate = Object.assign(M.roof.clone(), { color: new THREE.Color(0x8e9196) });
+  for (const h of VILLAGE) {
+    const gy = Math.min(...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => heightAt(h.x + sx * h.w / 2, h.z + sz * h.d / 2))) - 0.3;
+    const hgt = h.floors * 3.1 + 0.3, mat = plasterFor(h.x * 1.7, h.z * 1.3);
+    b.box(h.w, hgt, h.d, mat, h.x, gy, h.z);
+    b.gable(h.w, 1.3, h.d, slate, h.x, gy + hgt, h.z, 0, { wall: mat });
+    b.windows(h.x, h.z, h.w, h.d, gy + 0.3, h.floors);
+  }
+
   // Crates and drums on the quay for cover.
   for (let i = 0; i < 18; i++) {
     const x = -220 + rng() * 440, z = DZ0 + 10 + rng() * 6;

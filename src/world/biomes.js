@@ -7,8 +7,11 @@
 // `grassDensity`, and the ground's colours (terrain.js paints the biome first, then the map's own
 // `paint` on top).
 //
-//   tuscan      today's default and the reference: olive groves, cypress, umbrella pine. A map
-//               with no `biome` is this, built exactly as before (nothing here is consulted).
+//   tuscan      the default: olive groves, cypress, umbrella pine, oak in the gullies. A map with
+//               no `biome` is this.
+// The trees themselves are planted in patterns (woods, rows, orchards, clumps) by a recipe per
+// biome: recipes.js (and planting.js); the counts and densities below are what a map with its own
+// `forest` and the older code went by.
 //   alpine      larch and fir up to a tree line, thinning as they climb; juniper and fern under
 //               them; above it scree and bare rock, and snow above the snow line.
 //   coast       gorse on the dry ground, marram grass on the dunes, sand below, a few wind-bent
@@ -27,6 +30,7 @@
 // New species come from the repo's own Blender tools (tools/blender/trees.py: larch, birch;
 // biome_ground.py: gorse, heather, reed, marram, juniper, hedge, scree → models/ground_biome.glb).
 import { fbm, smoothstep, clamp } from './noise.js';
+import { recipeOf } from './recipes.js';
 
 const rgb = (hex) => [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255];
 // Blend the colour being painted (a THREE.Color, or anything with r, g, b) toward [r, g, b] by k.
@@ -171,9 +175,15 @@ export const areaKm2 = (map) => {
 
 // Which tree kinds a map plants: its own forest's, its biome's, or the Tuscan three.
 export function plantedTrees(map) {
-  const B = biomeOf(map);
+  const r = recipeFor(map);
+  if (r) return r.kinds;
   if (map?.forest) return Object.entries(map.forest.counts ?? {}).filter(([, n]) => n > 0).map(([k]) => k);
+  const B = biomeOf(map);
   return B ? Object.keys(B.trees.counts) : ['olive', 'cypress', 'pine'];
+}
+// The recipe that plants a map's trees (recipes.js), or null for one with its own `forest`.
+export function recipeFor(map) {
+  return recipeOf(map, biomeOf(map)?.kind ?? null);
 }
 
 // The ground kinds that live in the second model (ground_biome.glb): loaded only by maps that use them.
