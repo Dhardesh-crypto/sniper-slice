@@ -154,6 +154,21 @@ export class Tutorial {
 
     if (!this.hint && this.queue.length && !this.training) { this.hint = this.queue.shift(); this.render(); }
     if (this.hint && (this.hint.t -= dt) <= 0) { this.hint = null; this.render(); }
+    this.clearObjectives();
+  }
+
+  // The objectives panel (top left, for a few seconds when one changes) can reach down to where the
+  // hint sits: the hint moves below it while it shows, and back after. (Not on a narrow screen, where
+  // the hint sits at the bottom.)
+  clearObjectives() {
+    const obj = this.objEl ?? (this.objEl = document.getElementById('objectives'));
+    let top = '';
+    if (this.el.classList.contains('on') && obj?.classList.contains('flash') && getComputedStyle(obj).display !== 'none'
+      && !matchMedia('(max-width: 700px)').matches) {
+      const below = obj.getBoundingClientRect().bottom + 12 - (this.el.offsetParent?.getBoundingClientRect().top ?? 0);
+      top = `max(34%, ${Math.round(below)}px)`;
+    }
+    if (top !== this.el.style.top) this.el.style.top = top;
   }
 
   hints(seen) {
