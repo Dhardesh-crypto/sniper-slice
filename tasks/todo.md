@@ -1632,3 +1632,10 @@ calling an untouched pad pressed. (From reports and source notes, not a shelf of
   set to a non-finite value) while walking toward a far pick-up; not seen again, not found.
 - [ ] Not played with a real controller; rumble not felt on hardware; Safari's and Firefox's mapping are
   stand-ins built from reports.
+
+## 29 November 2026: a tower's searchlight drops when its man is killed
+"When a tower patrol with a searchlight gets killed the searchlight keeps moving from side to side ... It should point to the ground."
+- [x] `src/world/searchlights.js`: a lamp with a guard at it when it's lit (within 3 m across, his feet 0.5-3 m below the lamp) is worked by him. With him dead, taken down, downed, surrendered or gone from it, the lamp stops sweeping, keeps the way it faced, and tips forward (slowly at first, gathering speed, about 1.75 s) till it points 80° down at the foot of its tower. An unworked lamp catches no one. Another guard who comes to stand at it takes it over and it eases back up onto its sweep (the sweep now eases whenever the beam is far off it, which also smooths its return from following you).
+- Which lamps have a man (measured at light-up, every mission): Vineyard both towers, Town the bell tower, Forest the three counter-sniper towers, Railway the tower lookout, Coast both. The ground searchlight props (Harbour, Flak ×2, Bridge, Airfield ×2, Radar ×2) have nobody within 12 m and sweep on their own as before.
+- [x] Checked: Vineyard at dusk, tower guard killed: yaw held at 9.9°, pitch −8.5° → −80.2° in 1.75 s, the other tower's lamp still sweeping; pictures side-on at dusk (beam out over the fields, tipping, pointing down at the tower's foot). npm test 70/70; smoke: all nine missions clean, no console errors or failed requests (Flak's 54 ms worst frame is the usual one-off headless shader compile).
+- Not checked: played by hand. A lookout who leaves his tower when the alarm goes up also leaves his lamp pointing down until he's back.
