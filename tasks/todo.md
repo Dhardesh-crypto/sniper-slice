@@ -1737,3 +1737,17 @@ buildings stand stay outside the paths the guards walk.
   triangles up 10–40% on the Tuscan maps (more trees, far cards beyond 55 m). `npm test`: 78 pass.
 - Not done: Black Pine's forest is as it was (it is a forest; its density is its gameplay). Not
   played by hand; the pictures are headless renders.
+
+## Slackwater's thunder and lightning (29 Nov, built; checked in the browser, not heard by hand)
+
+Asked: reuse the thunder and lightning sounds from Slackwater (coop-shooter) in Sniper Slice.
+- [x] Copied from `coop-shooter/assets/sounds`: `thunder_far_1`–`3` (made there in SuperCollider), `thunder_far_4`
+      (the user's recorded big rumble) and `lightning_strike_1`–`2` (the user's two recorded strikes, 14 s and 10.5 s).
+      Same names, so nothing else had to change. `storm_bed` stays ours.
+- [x] As in Slackwater, a close strike (under 900 m) now plays one of the two recordings, which carry the crack and the
+      roll together (a ground strike near you 15% louder). The synthesised `thunder_near_*` are no longer played, so they are
+      removed. Far rolls are as before, but 0.6× gain: Slackwater's are levelled about 5 dB louder (−16.4 to −17.6 LUFS
+      against our −22 to −19). `src/core/audio.js` `thunder()`.
+- [x] Credits updated. The recordings' source and licence were never recorded in Slackwater either, and this repo is public.
+- [x] Checked (storm forced on the Vineyard): all six files load (mono, 44.1 kHz). A storm strike at 250 m plays a
+      recording, and one at 2500 m plays a far roll after its delay. No console errors. `npm test` passes and the build is clean.

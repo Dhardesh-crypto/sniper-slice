@@ -4,7 +4,7 @@ Most sounds here were generated with ElevenLabs Sound Effects (via fal.ai) for t
 
 The air war (`bombers_drone`, `strafe_50cal`, `flak_burst`, `flak88_fire`, `plane_crash`, `radio_static`): ElevenLabs Sound Effects (`plane_crash` trimmed to 3.2 s, fading out from 1.8 s).
 
-The storm (`thunder_near_1`–`3`, `thunder_far_1`–`4`, `lightning_strike_1`–`2`, `storm_bed`) was synthesised for this game in SuperCollider (`tools/music/thunder.scd`, rendered by `tools/music/thunder.py`): filtered noise only, no samples; the rendered audio is ours.
+The storm's thunder and lightning are Slackwater's (the same author's other game, `coop-shooter/assets/sounds`): `thunder_far_1`–`3` synthesised there in SuperCollider (filtered noise, no samples), and `thunder_far_4` (a big rumble) and `lightning_strike_1`–`2` from recordings the user supplied (their source and licence were not recorded). `storm_bed` was synthesised for this game in SuperCollider (`tools/music/thunder.scd`, rendered by `tools/music/thunder.py`); the rendered audio is ours.
 
 The shore (`sea_waves`, `sea_distant`, `gull_1`–`gull_3`): ElevenLabs Sound Effects.
 
