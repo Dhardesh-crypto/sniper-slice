@@ -28,7 +28,11 @@ export const TYPES = {
     leaves: { billboard: 'single', count: 16, angle: 58, start: 0.06, size: 4.2, sizeVariance: 0.25, alphaTest: 0.5 } },
     // A fir's outline: a cone from `base` (share of the height) to a point, `R` m wide at its foot;
     // the cards that stick out of it are drawn back toward their branch (ez-tree's are a round mass).
-    cone: { base: 0.24, R: 3.6, pow: 1.1 } },
+    cone: { base: 0.24, R: 4.0, pow: 1.35 },
+    // A silver fir grows its branches in whorls, a tier a year, a gap between: the branches' places
+    // up the trunk are drawn to `whorls` levels (ez-tree spreads them evenly), and its fronds lie
+    // flat (`flat`: their height squeezed about where they grow, so the tiers show).
+    whorls: 21, flat: 0.4 },
   // Beech: a smooth grey bole, a broad high dome of fanned branches, the leaves in layers.
   beech: { old: 'tree_beech', base: 'Oak Large', o: { seed: 7, bark: { textureScale: { x: 1, y: 3 } },
     branch: { levels: 2, children: { 0: 11, 1: 9 }, angle: { 1: 50, 2: 48 }, start: { 1: 0.42, 2: 0.25 },
@@ -49,7 +53,21 @@ async function oldTree(name) {
 export function grow(name, H) {
   const T = TYPES[name], t = new Tree();
   t.options.copy(JSON.parse(JSON.stringify(TreePreset[T.base])));
-  t.options.copy(T.o); t.generate();
+  t.options.copy(T.o);
+  if (T.whorls) {
+    // (each first-level branch's place along the trunk, rng.random(1, start) in ez-tree, snapped
+    // to the nearest whorl, a little jitter left so a tier isn't a ruled line; ez-tree makes its
+    // random source in generate(), so its class is patched while this one grows)
+    t.generate();
+    const P = t.rng.constructor.prototype, raw = P.random, start = t.options.branch.start[1];
+    P.random = function (max = 1, min = 0) {
+      const v = raw.call(this, max, min);
+      if (max !== 1.0 || min !== start) return v;
+      const k = Math.round((v - start) / (1 - start) * (T.whorls - 1)) / (T.whorls - 1);
+      return Math.min(0.995, start + k * (1 - start) + (raw.call(this) - 0.5) * 0.006);
+    };
+    try { t.generate(); } finally { P.random = raw; }
+  } else t.generate();
   const trunk = t.branchesMesh, crown = t.leavesMesh;
   for (const m of [trunk, crown]) m.geometry.computeBoundingBox();
   const top = Math.max(trunk.geometry.boundingBox.max.y, crown.geometry.boundingBox.max.y), s = H / top;
@@ -57,12 +75,16 @@ export function grow(name, H) {
   if (T.cone) {
     const { base, R, pow } = T.cone, pos = crown.geometry.attributes.position, c = new THREE.Vector3(), b = new THREE.Vector3();
     for (let q = 0; q < pos.count; q += 4) {
+      if (T.flat) {
+        b.fromBufferAttribute(pos, q + 1).add(new THREE.Vector3().fromBufferAttribute(pos, q + 2)).multiplyScalar(0.5);
+        for (let j = 0; j < 4; j++) pos.setY(q + j, b.y + (pos.getY(q + j) - b.y) * T.flat);
+      }
       c.set(0, 0, 0); for (let k = 0; k < 4; k++) c.add(new THREE.Vector3().fromBufferAttribute(pos, q + k)); c.multiplyScalar(0.25);
-      const h = THREE.MathUtils.clamp((c.y / H - base) / (1 - base), 0, 1), rmax = 0.25 + R * Math.pow(1 - h, pow), r = Math.hypot(c.x, c.z);
+      const h = THREE.MathUtils.clamp((c.y / H - base) / (1 - base), 0, 1), rmax = 0.1 + R * Math.pow(1 - h, pow), r = Math.hypot(c.x, c.z);
       if (r <= rmax) continue;
       // (about the card's base, the middle of its two lower corners: where it grows from the branch)
       b.fromBufferAttribute(pos, q + 1).add(new THREE.Vector3().fromBufferAttribute(pos, q + 2)).multiplyScalar(0.5);
-      const k = Math.max(0.25, rmax / r);
+      const k = Math.max(0.06, rmax / r);
       for (let j = 0; j < 4; j++) { const v = new THREE.Vector3().fromBufferAttribute(pos, q + j).sub(b).multiplyScalar(k).add(b); pos.setXYZ(q + j, v.x, v.y, v.z); }
     }
     crown.geometry.computeBoundingBox();

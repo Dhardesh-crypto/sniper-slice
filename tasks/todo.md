@@ -1791,6 +1791,8 @@ own shader, the trees ez-tree near and octahedral impostors far, CC0 textures on
       that was 1.65 until the river ribbon got a BVH (every sight ray tried all its triangles).
       GPU (M2 Max, 1200×750, pane): eye view 3.48 → 3.40 ms, stream 3.26 → 3.65 (the copy and the
       reflections), woods through the scope 2.98 → 3.62 (whole trees out to 435 m at 4×).
-- [ ] Open: the fir through the scope at 140 m is a smoother, rounder cone than the Blender fir's
-      tiered spire (ez-tree spreads branches evenly, no whorls). The scope view's extra 0.6 ms on the
-      GPU. Not played by hand; winter only checked for loading.
+- [x] The fir reworked (the user, after the first pictures: it was a smooth round cone through the
+      scope): its branches drawn to 21 whorls up the trunk (ez-tree spreads them evenly: its random
+      source patched while the fir grows), the fronds squeezed flat so the tiers and the gaps show,
+      a sharper cone; crown a shade darker. Same triangles. Forest smoke after: 20.3 MB, 1.6 ms.
+- [ ] Open: the scope view's extra 0.6 ms on the GPU. Not played by hand; winter only checked for loading.
