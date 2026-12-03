@@ -181,11 +181,12 @@ export function modelParts(k, shade = {}) {
   return parts;
 }
 
-// A tree built in Blender: { trunk, crown, far } (the far cards: the whole tree drawn front and side
-// on two crossed cards), or null if it isn't loaded.
+// A tree built in Blender or grown with ez-tree: { trunk, crown } (and the Blender ones' old far
+// cards, `far`, no longer drawn: impostors stand in for the tree far off, impostor.js), or null if
+// it isn't loaded.
 export function treeParts(k, shade = {}) {
   const parts = modelParts(k, shade);
-  return parts?.trunk && parts.crown && parts.far ? parts : null;
+  return parts?.trunk && parts.crown ? parts : null;          // (far cards no more: impostors, impostor.js)
 }
 
 // A copy of prop `k` fitted into `size` ({ x, y, z } in metres; give one for a uniform scale, or

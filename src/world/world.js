@@ -39,7 +39,7 @@ export class World {
     this.terrain = buildTerrain();
     scene.add(this.terrain);
     if (!activeMap().fog?.density) buildHorizon(scene, activeMap().horizon ?? activeMap().id);      // (in thick mist the far hills don't show)
-    const { trees, trunks, chunks } = buildTrees(scene);
+    const { trees, trunks, chunks } = buildTrees(scene, renderer);
     this.trees = trees;
     this.treeChunks = chunks;
     // The trees by 8 m cell, so collisions and the canopy check only look at the ones nearby.
@@ -383,7 +383,7 @@ export class World {
   waterAt(x, z) { return waterAt(x, z); }
 
   // Each frame: on a map that says how far you can see (mist), skip the trees beyond it; and draw
-  // the trees near the viewer whole, the rest as far cards (zoom: how much a scope magnifies).
+  // the trees near the viewer whole, the rest as impostors (zoom: how much a scope magnifies).
   cullTrees(viewer, zoom = 1) {
     cullTreeChunks(this.treeChunks, viewer, activeMap().forest?.viewDistance ?? Infinity, zoom);
     cullGround(this.groundChunks, viewer, zoom);

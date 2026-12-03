@@ -56,7 +56,7 @@ export class Post {
     // shows them all again from the same cache).
     this.gtao._overrideVisibility = () => {
       const cache = this.gtao._visibilityCache;
-      scene.traverse((o) => { if ((o.isPoints || o.isLine || o.isLine2 || o.userData.noAO) && o.visible) { o.visible = false; cache.push(o); } });
+      scene.traverseVisible((o) => { if (o.isPoints || o.isLine || o.isLine2 || o.userData.noAO) { o.visible = false; cache.push(o); } });   // (visible ones only: skips hidden branches whole)
     };
     this.composer.addPass(this.gtao);
 

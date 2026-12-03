@@ -11,6 +11,7 @@ import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometr
 import { textures } from './textures.js';
 import { treeParts } from './props.js';
 import { addTreeWind, treeHeight } from './tree-wind.js';
+import { bakeImpostor, impostorMaterial, impostorQuad, impostorUniforms } from './impostor.js';
 
 export const windUniforms = { uTime: { value: 0 }, uWind: { value: new THREE.Vector2(2, 0) } };
 
@@ -204,8 +205,12 @@ function makeTreeTypes(wanted = new Set()) {
 }
 
 const CHUNK = 125;
+const CELL = CHUNK / 4;  // m: the trees near the viewer are drawn whole by cells this size (finer than the chunks)
 const HIDDEN = new THREE.MeshBasicMaterial({ visible: false });
-const LOD_NEAR = 55;     // m: closer chunks draw a Blender tree whole, farther ones its far cards
+// m at the usual view (a scope: times its zoom, so it goes by how big the trees are on screen):
+// nearer cells draw a built tree whole, the rest its impostor (impostor.js).
+const LOD_NEAR = 55;
+const baked = new Map();   // a built tree's kind → its impostor material (baked once per load)
 
 const _tilt = new THREE.Quaternion(), _ax = new THREE.Vector3();
 // Run a recipe and keep what can stand: { kind → [{ x, y, z, s, lean }] }.
@@ -256,7 +261,7 @@ function plantRecipe(recipe, rng) {
   return byKind;
 }
 
-export function buildTrees(scene) {
+export function buildTrees(scene, renderer) {
   const rng = makeRng(1944);
   const trees = [];      // {x, z, r} for player collision
   const trunks = [];     // instanced meshes for bullet raycasts
@@ -324,42 +329,71 @@ export function buildTrees(scene) {
       if (!byChunk.has(k)) byChunk.set(k, []);
       byChunk.get(k).push(t);
     }
-    // A tree built in Blender: the whole tree near by, its far cards beyond (see cullTreeChunks).
+    // A tree built in Blender or grown with ez-tree: the whole tree near by, by cells, and its
+    // impostor beyond (see cullTreeChunks), baked from it here.
     const built = type.blender && treeParts(type.blender, type.shade);
     // How tall this kind of tree is in its own units: the wind bends it by the share of that (tree-wind.js).
     const tall = built ? treeHeight(built.trunk.geometry, built.crown.geometry) : treeHeight(type.trunk, type.crown.core, type.crown.leaves);
+    const imp = built && renderer ? (baked.get(type.blender) ?? baked.set(type.blender, impostorMaterial(bakeImpostor(renderer, { trunk: built.trunk, crown: built.crown }))).get(type.blender)) : null;
+    const instanced = (geo, mat, list, parent = scene) => {
+      const im = new THREE.InstancedMesh(geo, mat, list.length);
+      list.forEach((t, j) => im.setMatrixAt(j, t.m));
+      im.castShadow = im.receiveShadow = true;
+      im.computeBoundingSphere();
+      parent.add(im);
+      return im;
+    };
     for (const [k, list] of byChunk) {
-      const instanced = ([geo, mat]) => {
-        const im = new THREE.InstancedMesh(geo, mat, list.length);
-        list.forEach((t, j) => im.setMatrixAt(j, t.m));
-        im.castShadow = im.receiveShadow = true;
-        im.computeBoundingSphere();
-        scene.add(im);
-        return im;
-      };
-      // A Blender tree draws itself (below); its trunk stays, undrawn, for bullets.
+      // A built tree draws itself (below); its trunk stays, undrawn, for bullets.
       const parts = built ? [[type.trunk, HIDDEN]]
         : [[type.trunk, type.trunkMat], [type.crown.core, type.coreMat], [type.crown.leaves, type.leafMat]];
-      const meshes = parts.map(instanced);
+      const meshes = parts.map(([g, m]) => instanced(g, m, list));
       trunks.push(meshes[0]);
       if (!built) { addTreeWind(meshes[0], tall, false); addTreeWind(meshes[1], tall, false); addTreeWind(meshes[2], tall, true); }   // (trunk and core sway, the cards flutter too)
       const [cx, cz] = k.split(',').map(Number);
-      if (!chunks.has(k)) chunks.set(k, { x: (cx + 0.5) * CHUNK, z: (cz + 0.5) * CHUNK, meshes: [], near: [], far: [] });
+      // (a chunk's whole trees hang under one group, hidden as one where none of its cells is near:
+      // every render walks the scene, and two thousand hidden meshes in it cost half a millisecond)
+      if (!chunks.has(k)) { const group = new THREE.Group(); scene.add(group); chunks.set(k, { x: (cx + 0.5) * CHUNK, z: (cz + 0.5) * CHUNK, meshes: [], far: [], cells: new Map(), group }); }
       const c = chunks.get(k);
       c.meshes.push(...meshes);
-      if (built) {
-        const crown = instanced([built.crown.geometry, built.crown.material]), far = instanced([built.far.geometry, built.far.material]);
+      if (!built) continue;
+      // The whole trees, by cell: what cullTreeChunks shows near the viewer.
+      const byCell = new Map();
+      for (const t of list) {
+        const ck = `${Math.floor(t.x / CELL)},${Math.floor(t.z / CELL)}`;
+        if (!byCell.has(ck)) byCell.set(ck, []);
+        byCell.get(ck).push(t);
+      }
+      for (const [ck, cl] of byCell) {
+        const [i, j] = ck.split(',').map(Number);
+        if (!c.cells.has(ck)) c.cells.set(ck, { x: (i + 0.5) * CELL, z: (j + 0.5) * CELL, meshes: [] });
+        const crown = instanced(built.crown.geometry, built.crown.material, cl, c.group), trunk = instanced(built.trunk.geometry, built.trunk.material, cl, c.group);
         // noAO: kept out of the AO's normal pass (post.js), which draws every mesh with one material
         // that knows nothing of alpha: each card counted as a solid quad, and the big cards of
         // a crown seen against the sky left dark rectangles round its edges.
-        if (type.noAO) crown.userData.noAO = far.userData.noAO = true;
-        const trunk = instanced([built.trunk.geometry, built.trunk.material]);
-        addTreeWind(trunk, tall, false); addTreeWind(crown, tall, true); addTreeWind(far, tall, false);   // (in the wind: tree-wind.js; the far cards sway but don't rustle: too small to see, and they shimmered)
-        c.near.push(trunk, crown);
-        c.far.push(far);
+        crown.userData.noAO = true;
+        // (their shadows come from the impostors, which cast for every tree: below)
+        if (imp) crown.castShadow = trunk.castShadow = false;
+        addTreeWind(trunk, tall, false); addTreeWind(crown, tall, true);   // (in the wind: tree-wind.js)
+        c.cells.get(ck).meshes.push(trunk, crown);
+      }
+      // The impostors of the chunk: each knows its cell (to hide where the whole tree is drawn).
+      if (imp) {
+        const im = new THREE.InstancedMesh(impostorQuad, imp.material, list.length);
+        const cells = new Float32Array(list.length * 2);
+        list.forEach((t, j) => { im.setMatrixAt(j, t.m); cells[j * 2] = (Math.floor(t.x / CELL) + 0.5) * CELL; cells[j * 2 + 1] = (Math.floor(t.z / CELL) + 0.5) * CELL; });
+        im.geometry = impostorQuad.clone();
+        im.geometry.setAttribute('aCell', new THREE.InstancedBufferAttribute(cells, 2));
+        im.customDepthMaterial = imp.depth;
+        im.castShadow = im.receiveShadow = true;
+        im.userData.noAO = true;
+        im.boundingSphere = new THREE.Sphere(new THREE.Vector3(c.x, list[0].m.elements[13], c.z), CHUNK * 0.75 + 30);
+        scene.add(im);
+        c.far.push(im);
       }
     }
   }
+  for (const c of chunks.values()) c.cells = [...c.cells.values()];
   return { trees, trunks, chunks: [...chunks.values()] };
 }
 
@@ -382,17 +416,25 @@ function biomeForest() {
 }
 
 // Hide the tree chunks beyond `far` metres of the viewer (a misty map can't see them anyway), and
-// pick each chunk's detail: the whole Blender trees within `near` m (more through a scope: `zoom`),
-// their far cards beyond.
+// pick the detail by cell: the whole trees within `near` m (more through a scope: `zoom`, so by how
+// big they are on screen), their impostors beyond (each impostor hides itself, in its shader, where
+// its cell is drawn whole: the same test, on the same numbers).
 export function cullTreeChunks(chunks, viewer, far = Infinity, zoom = 1) {
   const r = far + CHUNK * 0.71, near = LOD_NEAR * zoom;
+  impostorUniforms.uViewer.value.set(viewer.x, viewer.z);
+  impostorUniforms.uNear.value = near; impostorUniforms.uCell.value = CELL;
   for (const c of chunks) {
     const v = (c.x - viewer.x) ** 2 + (c.z - viewer.z) ** 2 < r * r;
-    const dx = Math.max(0, Math.abs(c.x - viewer.x) - CHUNK / 2), dz = Math.max(0, Math.abs(c.z - viewer.z) - CHUNK / 2);
-    const close = dx * dx + dz * dz < near * near;
     for (const m of c.meshes) m.visible = v;
-    for (const m of c.near) m.visible = v && close;
-    for (const m of c.far) m.visible = v && !close;
+    for (const m of c.far) m.visible = v;
+    let any = false;
+    for (const cell of c.cells) {
+      const dx = Math.max(0, Math.abs(cell.x - viewer.x) - CELL / 2), dz = Math.max(0, Math.abs(cell.z - viewer.z) - CELL / 2);
+      const close = v && dx * dx + dz * dz < near * near;
+      any ||= close;
+      for (const m of cell.meshes) m.visible = close;
+    }
+    c.group.visible = any;
   }
 }
 

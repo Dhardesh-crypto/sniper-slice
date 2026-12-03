@@ -22,6 +22,7 @@ const LEAN = 0.006;     // share of the tree's height it leans downwind at the t
 const SWING = 0.006;    // share of its height it swings to and fro along the wind, per m/s
 const CROSS = 0.0025;   // and across the wind
 const RUSTLE = 0.008;   // m the leaves move sideways per m/s of wind
+export const WIND = { LEAN, SWING, CROSS };   // (the impostors sway by the same numbers: impostor.js)
 
 // The motion, in the space after the instance's own transform (metres, the world's axes).
 const MOTION = (leaves) => /* glsl */`
