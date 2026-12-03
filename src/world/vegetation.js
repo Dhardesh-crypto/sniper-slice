@@ -159,13 +159,13 @@ function makeTreeTypes(wanted = new Set()) {
   return [
     ...extra,
     { // silver fir (the mountain forests; only on maps that ask for it)
-      name: 'fir', count: 0, blender: 'treeFir', shade: { trunk: 0.32, crown: [0.46, 0.55, 0.52], far: [0.46, 0.55, 0.52] },
+      name: 'fir', count: 0, blender: 'treeFir', shade: { trunk: 0.55, crown: [0.36, 0.43, 0.4] },   // (ez-tree, photo textures: tools/eztree)
       trunk: new THREE.CylinderGeometry(0.14, 0.34, 16, 8).translate(0, 8, 0), trunkR: 0.34,
       crown: canopy(firTiers, 0x2f4a2b, 0x7a9763, { cards: 220, cardSize: 2.1, seed: 4 }),
       coreMat, leafMat: leafMat(needle), trunkMat, scale: [0.75, 1.3],
     },
     { // beech: a tall grey trunk and a broad crown
-      name: 'beech', count: 0, blender: 'treeBeech', shade: { trunk: 0.45, crown: 0.62, far: 0.62 },
+      name: 'beech', count: 0, blender: 'treeBeech', shade: { trunk: 0.8, crown: [0.4, 0.46, 0.34] },   // (ez-tree, as the fir)
       trunk: new THREE.CylinderGeometry(0.2, 0.32, 8, 9).translate(0, 4, 0), trunkR: 0.32,
       crown: canopy([
         [blob(2.6, 1.2, 0.9, 1.2, 8, 0.25), 0, 9.0, 0],

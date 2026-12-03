@@ -79,7 +79,7 @@ export const PROPS = {
   // (Leafy crowns don't come out of image-to-3D: the olives and oaks stay the drawn leaf-card trees.)
   // Trees built in Blender (tools/blender/trees.py): see treeParts().
   groundDetail: { file: 'ground_detail', turn: 0 }, archKit: { file: 'arch_kit', turn: 0 }, interiorKit: { file: 'interior_kit', turn: 0 }, anatomy: { file: 'anatomy', turn: 0 },   // the houses' stone dressing (arch.js)
-  treeFir: { file: 'tree_fir', turn: 0 }, treeBeech: { file: 'tree_beech', turn: 0 }, treeOlive: { file: 'tree_olive', turn: 0 },
+  treeFir: { file: 'tree_fir_ez', turn: 0 }, treeBeech: { file: 'tree_beech_ez', turn: 0 }, treeOlive: { file: 'tree_olive', turn: 0 },   // (fir and beech grown with ez-tree: tools/eztree)
   treePine: { file: 'tree_pine', turn: 0 }, treeCypress: { file: 'tree_cypress', turn: 0 },   // (grown from a seed: trees.py grow())
   // The biomes' own (world/biomes.js): larch and birch, and the second ground model (gorse, heather, reed, marram, juniper, hedge, scree).
   treeLarch: { file: 'tree_larch', turn: 0 }, treeBirch: { file: 'tree_birch', turn: 0 }, groundBiome: { file: 'ground_biome', turn: 0 },

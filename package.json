@@ -17,6 +17,7 @@
     "three-mesh-bvh": "0.9.14"
   },
   "devDependencies": {
+    "@dgreenheck/ez-tree": "^1.1.0",
     "@gltf-transform/cli": "^4.5.1",
     "@gltf-transform/core": "^4.5.1",
     "@gltf-transform/extensions": "^4.5.1",
