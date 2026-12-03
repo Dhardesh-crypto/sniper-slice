@@ -158,3 +158,10 @@ Read before rigging a new character or changing a clip. Source: x.com/maxt3chno/
 ## Tools that write more than they're asked (2026-11-26)
 - After any model tool, `git status public/models`: `prepare-models.mjs` used to recompress every uncompressed model, not just the ones named (20 region skins changed by a run on three guards). It passes its names on now; check anyway.
 - Editing a file another session also has uncommitted edits in: in Python, `open(p, 'w').write(f(open(p).read()))` truncates the file before reading it (the `'w'` open happens first). Read into a variable, then write. Stage only your own lines (a blob built from HEAD plus your edits, `git update-index --cacheinfo`).
+
+## Water and trees made real (2026-12-03)
+- A render target with mipmaps or multisampling is resolved and re-mipped after every `renderer.render()` into it. Baking 64 views as 64 renders into one 2048² atlas cost 15 ms on the GPU and minutes in the smoke test's software renderer (vineyard timed out). Put all the views in one draw (instanced copies laid out on the atlas under one camera).
+- Creating a render target in the middle of a frame (`initRenderTarget`) binds framebuffers behind three's back: read the binding you need first, and tell three (`renderer.state.bindFramebuffer`) after any raw `gl.bindFramebuffer`.
+- ez-tree works in its own units (the trunk's length 60 ≈ the whole tree): set branch lengths and leaf sizes in those, then scale; metres put in directly gave a bare stick.
+- A pixel copied from the frame already carries its mist: tinting it as water (absorption) tints the mist too (a cyan stream far off). Take the mist out first (the fog of black), tint the rest.
+- Forest mist (density 0.008) hides 300 m completely: before/after pictures of distant trees need the mist thinned, said so in the file name (`-thin-`).

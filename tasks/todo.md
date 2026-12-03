@@ -1751,3 +1751,46 @@ Asked: reuse the thunder and lightning sounds from Slackwater (coop-shooter) in 
 - [x] Credits updated. The recordings' source and licence were never recorded in Slackwater either, and this repo is public.
 - [x] Checked (storm forced on the Vineyard): all six files load (mono, 44.1 kHz). A storm strike at 250 m plays a
       recording, and one at 2500 m plays a far roll after its delay. No console errors. `npm test` passes and the build is clean.
+
+## Rivers and trees that look real (3 Dec 2026; checked headless, not played by hand)
+
+Asked (from the user's "the water and trees look fake", tried on Operation Black Pine): the rivers their
+own shader, the trees ez-tree near and octahedral impostors far, CC0 textures only.
+- [x] Rivers, lakes, marsh (`src/world/water.js`, `makeWaterBody`; the sea is unchanged): ripples from a
+      normal map made at load, carried downstream in the river's own coordinates (two phases, so
+      nothing stretches), quicker where it falls or narrows, slow at the banks; ponds and marsh only
+      ruffle. The frame under the water is copied once just before it draws (colour and depth,
+      blitted from the post chain's target): depth from the depth buffer, the bed tinted by the water
+      it is seen through and bent by the ripples, the trees and reeds mirrored (screen-space, the
+      sky's map where the march finds nothing, misted as the sky is), white water where it falls or
+      runs thin over something. Kill cam (drawn straight to the screen): the old baked-map look.
+- [x] Banks not dug by hand (the user, mid-pass): `riverBed({ rough, seed })` (landforms.js): each bank
+      wanders on its own, pools and riffles, stones, lip and slope varying, lumps at the waterline.
+      On for the forest stream (1) and the town river (0.7); off by default (the tests pin the old
+      shape). The water ribbon and the wading outline follow the same widths (`water.half`).
+      Wet ground at every bank (terrain.js): darker and glossy for ~0.7 m above the water.
+- [x] Fir and beech grown with ez-tree (MIT, dev dependency, `tools/eztree/`: grow.js, export.mjs,
+      textures.py), scaled to the Blender trees' heights; CC0 photo leaves (ambientCG LeafSet019,
+      LeafSet009, composed into twig sprays) and bark (Poly Haven bark_brown_02, chinese_hackberry_bark),
+      embedded as WebP. 5.1 k / 6.0 k triangles, 354 / 193 KB (the Blender ones 1.6 MB / 0.9 MB).
+      The fir's cards are kept inside a cone. Crowns carry `_snow` (winter) and the crown shading.
+- [x] Octahedral impostors for every tree kind (`src/world/impostor.js`): 8 × 8 views over the upper
+      hemisphere, 256 px each, albedo and normals, baked at load in one instanced draw (15 ms on the
+      GPU); three views blended per quad, lit by their normals, swaying with the wind; they cast every
+      tree's shadow (the whole trees cast none). Detail by 31 m cells instead of 125 m chunks, by
+      screen size as before (55 m × the scope's zoom); a chunk's cells hang under one group.
+- [x] Pictures: `docs/realism/compare-briefed-mist.jpg` and `compare-thin-mist.jpg` (Black Pine's mist
+      at a third, or 300 m is fog), single views `docs/realism/{before,after}[-thin]-*.jpg`, made by
+      `node tools/realism-shots.mjs <tag> <url>` (`BENCH=1`: frame times of the same views).
+- [x] Numbers. Smoke (all nine, muted): clean. MB before Play, baseline → now: vineyard 24.6 → 23.9,
+      town 28.4 → 27.7, harbour 24.5 → 24.5, forest 22.3 → 20.3, flak 22.5 → 22.0, railway 26.7 → 25.5,
+      bridge 28.7 → 27.4, airfield 28 → 26.2, radar 21.1 → 21.6 (the same 95 files on both builds when
+      listed side by side: the baseline run counted two late). Frame medians all within the runs'
+      noise (±0.4 ms: forest 1.6 → 1.8, flak 4.3 → 3.4, bridge 2.3 → 1.7). Its frame time is
+      CPU (the simulation and draw submission): forest 1.23 → 1.26–1.33 ms (probe, alternating builds);
+      that was 1.65 until the river ribbon got a BVH (every sight ray tried all its triangles).
+      GPU (M2 Max, 1200×750, pane): eye view 3.48 → 3.40 ms, stream 3.26 → 3.65 (the copy and the
+      reflections), woods through the scope 2.98 → 3.62 (whole trees out to 435 m at 4×).
+- [ ] Open: the fir through the scope at 140 m is a smoother, rounder cone than the Blender fir's
+      tiered spire (ez-tree spreads branches evenly, no whorls). The scope view's extra 0.6 ms on the
+      GPU. Not played by hand; winter only checked for loading.
