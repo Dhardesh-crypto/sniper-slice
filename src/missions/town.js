@@ -166,7 +166,7 @@ const land = compose(hill, [
   plateau({ area: { ...MILL, r: 14, blend: 44, wobble: 6 }, level: hill(MILL.x, MILL.z) + 8, rough: 0.3 }),
   terraces({ area: { x: 236, z: 96, r: 68, blend: 24, wobble: 10 }, step: 2.6, riser: 0.22 }),
 ]);
-const river = riverBed({ path: RIVER, width: 11, depth: 0.7, banks: 8, levels: fall(land, RIVER, { under: 1.6 }) });
+const river = riverBed({ path: RIVER, width: 11, depth: 0.7, banks: 8, rough: 0.7, seed: 1, levels: fall(land, RIVER, { under: 1.6 }) });
 const wild = compose(land, [
   river,
   sunkenLane({ path: EAST_LANE, width: 3.2, depth: 1.6, banks: 2.4 }),

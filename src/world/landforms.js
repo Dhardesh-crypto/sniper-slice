@@ -288,23 +288,52 @@ export function plateau({ area, level = null, height = 0, rough = 0.6, seed = 0 
 // Where it cuts through higher ground the banks widen with the depth of the cut (`spread` metres
 // out for each metre down, to at most `reach` m: 0 keeps them `banks` wide whatever the cut,
 // which through a rise is a sheer-walled trench), so it runs in a dale of its own making.
-// river.water is its water for the map's `waters`; river.levelAt(t) the surface t metres along.
-export function riverBed({ path, width = 8, depth = 1.2, banks = 8, from = 0, to = from, levels = null, lip = 0.35, spread = 2.4, reach = 70, ...o }) {
-  const P = makePath(path, o), near = locator(P, width / 2 + (spread ? Math.max(banks, reach) : banks)), levelAt = along(P, { levels, from, to }, true);
+// rough (0…1, default 0: the even channel above): a river not dug by hand. Each bank wanders in and
+// out on its own (the width from about half to one and a half times `width`, on long and short
+// swings), the bed deepens into pools and shallows over riffles, stones lie in it, and the lip and
+// the slope of each bank change as it goes. seed: a different river from the same line.
+// river.water is its water for the map's `waters` (with half(t, s): how far its water reaches on
+// side s, the sign of locator's s, t metres along); river.levelAt(t) the surface t metres along.
+export function riverBed({ path, width = 8, depth = 1.2, banks = 8, from = 0, to = from, levels = null, lip = 0.35, spread = 2.4, reach = 70, rough = 0, seed = 0, ...o }) {
+  const H = width / 2, R = rough, sd = seed * 13.7;
+  // Half the width on one side (s ≥ 0 its right hand), t metres along.
+  const half = R ? (t, s) => {
+    const k = s >= 0 ? 41.3 : 0;
+    return H * Math.max(0.5, 1 + R * (0.9 * (fbm(t * 0.022 + sd + k, 3.1 + k, 3) - 0.5) + 0.36 * (fbm(t * 0.13 + sd - k, 7.7, 2) - 0.5)
+      + 0.3 * (fbm(t * 0.45 + sd + k, 2.3, 2) - 0.5)));
+  } : () => H;
+  const maxHalf = H * (1 + 0.65 * R);
+  const P = makePath(path, o), near = locator(P, maxHalf + (spread ? Math.max(banks * (1 + 0.4 * R), reach) : banks * (1 + 0.4 * R))), levelAt = along(P, { levels, from, to }, true);
+  // Lumps of ground at the waterline (a rough river): gravel spits and small bays, so the shore
+  // follows no one line.
+  const ragged = (x, z, e) => R * 0.32 * (fbm(x * 0.45 + sd, z * 0.45 - sd, 2) - 0.5) * Math.max(0, 1 - Math.abs(e) / 2.2);
   const f = (x, z, h) => {
     const n = near(x, z);
     if (!n) return h;
-    const lv = levelAt(n.t), k = n.d / (width / 2);
-    if (k < 1) return lv - depth * (1 - k * k);
+    const lv = levelAt(n.t), hw = half(n.t, n.s), k = n.d / hw;
+    if (R && Math.abs(n.d - hw) < 2.2) return bank(x, z, h, n, lv, hw, k) + ragged(x, z, n.d - hw);
+    return bank(x, z, h, n, lv, hw, k);
+  };
+  const bank = (x, z, h, n, lv, hw, k) => {
+    if (k < 1) {
+      if (!R) return lv - depth * (1 - k * k);
+      // Pools and riffles along it, a flatter floor with steeper sides, stones over the floor.
+      const dep = depth * (1 + R * 0.9 * (fbm(n.t * 0.035 + sd + 5, 1.7, 2) - 0.5));
+      const stones = R * 0.22 * (fbm(x * 0.55 + sd, z * 0.55, 2) - 0.5) * (1 - k * k);
+      return Math.min(lv - 0.04 * (1 - k), lv - dep * (1 - Math.pow(k, 2.6)) + stones);
+    }
     // The bank: a lip just over the water, then the land around; land lower than the water gets a
     // levee (the lip held for the first part of the bank before it falls away).
-    const e = n.d - width / 2, top = lv + lip * smoothstep(0, 1.5, e);
-    if (h < lv + lip) return e >= banks ? h : lerp(top, h, smoothstep(banks * 0.4, banks, e));
-    const out = spread ? Math.min(reach, banks + spread * (h - lv)) : banks;
+    const side = n.s >= 0 ? 17.1 : 0;
+    const lp = R ? lip * (0.25 + 1.5 * fbm(n.t * 0.05 + sd + side, 2.9, 2)) : lip;
+    const bk = R ? banks * (1 + R * 0.8 * (fbm(n.t * 0.03 + sd - side, 5.3, 2) - 0.5)) : banks;
+    const e = n.d - hw, top = lv + lp * smoothstep(0, R ? 0.6 + 1.6 * fbm(n.t * 0.08 + side, 1.1, 2) : 1.5, e);
+    if (h < lv + lp) return e >= bk ? h : lerp(top, h, smoothstep(bk * 0.4, bk, e));
+    const out = spread ? Math.min(reach, bk + spread * (h - lv)) : bk;
     return e >= out ? h : lerp(top, h, smoothstep(0, out, e));
   };
   f.levelAt = levelAt; f.path = P;
-  f.water = { kind: 'river', path: P, width, levelAt, depth };
+  f.water = { kind: 'river', path: P, width, levelAt, depth, ...(R ? { half, maxHalf } : {}) };
   return f;
 }
 

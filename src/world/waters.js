@@ -24,7 +24,8 @@ const MARGIN = 1.5;   // m a river's water reaches past its nominal width (the b
 function prepare(b, map) {
   const body = { ...b, wade: b.wade ?? map.wade ?? null };
   if (b.kind === 'river') {
-    const P = makePath(b.path), near = locator(P, b.width / 2 + MARGIN);
+    // (a rough river's banks wander: half(t, s) says how far its water reaches on each side)
+    const P = makePath(b.path), near = locator(P, (b.maxHalf ?? b.width / 2) + MARGIN), half = b.half;
     let levelAt = b.levelAt;
     if (!levelAt) {
       const lv = b.levels, from = b.from ?? 0, to = b.to ?? from;
@@ -32,11 +33,11 @@ function prepare(b, map) {
         : (t) => lerp(from, to, clamp(t / (P.length || 1), 0, 1));
     }
     body.path = P; body.levelAt = levelAt;
-    body.surface = (x, z) => { const n = near(x, z); return n ? levelAt(n.t) : null; };
+    body.surface = (x, z) => { const n = near(x, z); return n && (!half || n.d <= half(n.t, n.s) + MARGIN) ? levelAt(n.t) : null; };
     // The surface nearest a point however far off (for baking its depth picture: water.js).
     const any = locator(P, Infinity, { exact: true });
     body.surfaceNear = (x, z) => levelAt(any(x, z).t);
-    const w = b.width / 2 + MARGIN;
+    const w = (b.maxHalf ?? b.width / 2) + MARGIN;
     body.box = { x0: P.box.x0 - w, x1: P.box.x1 + w, z0: P.box.z0 - w, z1: P.box.z1 + w };
   } else {
     const A = b.area ? region(b.area) : null;

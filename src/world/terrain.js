@@ -191,6 +191,7 @@ export function buildTerrain() {
 
   const nrm = geo.attributes.normal;
   const colors = new Float32Array(pos.count * 3);
+  const wets = WATERS.declared ? new Float32Array(pos.count) : null;
   const c = new THREE.Color();
   const grass = new THREE.Color(0x6b8a3a), grass2 = new THREE.Color(0x8c9b46);
   const dry = new THREE.Color(0xb3a45e), dirt = new THREE.Color(0x8a7352);
@@ -211,6 +212,13 @@ export function buildTerrain() {
     // Roads and tracks (`roads`): worn bare, a track mostly in its ruts.
     if (ROADS.any) { const w = ROADS.wear(x, z); if (w) c.lerp(w.kind === 'road' ? road : dirt, w.w * (w.kind === 'road' ? 1 : 0.8)); }
     if (PADS.length) c.lerp(dirt, dusted(x, z) * 0.8);
+    // Wet ground at the water: the bank for the first ~0.7 m above a river, a lake or the marsh, and
+    // the bed under it, darker (soaked earth and stone are about half as bright) and, in the shader,
+    // glossy (wets).
+    if (wets) {
+      const w = WATERS.surfaceAt(x, z), k = w == null ? 0 : 1 - smoothstep(w + 0.05, w + 0.7, y);
+      if (k > 0) { c.multiplyScalar(1 - 0.42 * k); wets[i] = k; }
+    }
     if (MAP.winter) {
       // Snow where it's level enough to lie, thinner in drifts' lee; trodden to slush where the map
       // paints a yard, a road or a path (wherever its own colours changed the ground).
@@ -236,6 +244,15 @@ export function buildTerrain() {
   const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
     vertexColors: true, roughness: 0.95, map: detail, normalMap: detailN, normalScale: new THREE.Vector2(0.6, 0.6),
   }));
+  if (wets && !MAP.winter) {
+    geo.setAttribute('wet', new THREE.BufferAttribute(wets, 1));
+    const m = mesh.material;
+    m.onBeforeCompile = (sh) => {
+      sh.vertexShader = 'attribute float wet;\nvarying float vWet;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWet = wet;');
+      sh.fragmentShader = 'varying float vWet;\n' + sh.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, 0.32, vWet * 0.85);');
+    };
+    m.customProgramCacheKey = () => 'terrain-wet';
+  }
   mesh.receiveShadow = true;
   mesh.name = 'terrain';
   return mesh;

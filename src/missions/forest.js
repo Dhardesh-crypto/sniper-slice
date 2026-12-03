@@ -81,7 +81,7 @@ const land = compose(base, [
   cliffBand({ path: SCARP, height: 13, run: 6, reach: 130, side: -1, rough: 4, taper: 35, seed: 3 }),
 ]);
 const LAKE_LEVEL = land(LAKE.x, LAKE.z) - 1.5;
-const stream = riverBed({ path: STREAM, width: 6, depth: 0.7, banks: 7, levels: fall(land, STREAM, { under: 1, end: LAKE_LEVEL }) });
+const stream = riverBed({ path: STREAM, width: 6, depth: 0.7, banks: 7, rough: 1, seed: 3, levels: fall(land, STREAM, { under: 1, end: LAKE_LEVEL }) });
 // (the bog stands at the stream's own level where it runs through it, or one would drain the other)
 const BOG_LEVEL = stream.levelAt(locator(stream.path, 300)(BOG.x, BOG.z).t) + 0.05;
 const wild = compose(land, [
