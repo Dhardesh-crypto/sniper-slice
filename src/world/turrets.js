@@ -234,7 +234,7 @@ function fire(c, target, blind = false) {
   const base = c.pivot.getWorldPosition(new THREE.Vector3());
   base.y = world.floorAt(base.x, base.z, base.y + 1) + 0.3;
   fx.emit(base, new THREE.Vector3(0, 1, 0), { color: 0xb8a888, count: 10, speed: 6, size: 1.6, life: 1.8, grow: 3, gravity: -0.5 });
-  audio.explosion(player.pos.distanceTo(muzzle) + 60);   // the gun's report
+  audio.cannon(player.pos.distanceTo(muzzle));   // the gun's report
   const dist = muzzle.distanceTo(target);
   const miss = 1.2 + dist / 45 + (player.moving ? 2 : 0) + (blind ? 2.5 : 0);
   const land = target.clone().add(new THREE.Vector3((Math.random() - 0.5) * 2 * miss, 0, (Math.random() - 0.5) * 2 * miss));

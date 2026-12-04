@@ -1796,3 +1796,19 @@ own shader, the trees ez-tree near and octahedral impostors far, CC0 textures on
       source patched while the fir grows), the fronds squeezed flat so the tiers and the gaps show,
       a sharper cone; crown a shade darker. Same triangles. Forest smoke after: 20.3 MB, 1.6 ms.
 - [ ] Open: the scope view's extra 0.6 ms on the GPU. Not played by hand; winter only checked for loading.
+
+## 4 Dec 2026: heavy weapons that sound heavy
+
+The user: the heavy weapons "all sound like light weapons being fired"; a rocket launcher should sound like one.
+- [x] `tools/sound/heavy_guns.py`: every heavy sound rebuilt from real recordings in `../sound-library/itch`
+      (Western Front Sound Sampler, the CC0 military pack, RetroFleshed's CC0 foley), cut, slowed, layered and
+      levelled to the loudest 50 ms of the sound it replaces (the gains in audio.js hold). No Sonniss: a web
+      game serves its files, which that licence doesn't allow without asking.
+      MG42 round and echo: a real .50 cal (Avenger M3P). Strafing: that whole burst. 2 cm flak: a heavy MG
+      slowed to 270 rpm over an anti-tank rifle. 8.8 cm flak: a field gun. Panzerschreck, Panzerfaust, PIAT:
+      layered (crack, roar, rush; blast and back-blast; spring and tube thunk). The user approved all of them
+      on a before/after page.
+- [x] Tanks' main guns fire with their own report (`audio.cannon`, `tank_gun.mp3`), not the explosion.
+- [x] Credits in `public/sounds/CREDITS.md`. Tests 78/78; smoke (bridge, flak, airfield, muted) clean; every new
+      sample decodes in the build and `cannon()` plays (checked on a muted offline context).
+- [ ] Open: no real rocket-launch recording yet (the launchers are layered). Not heard in play by me.

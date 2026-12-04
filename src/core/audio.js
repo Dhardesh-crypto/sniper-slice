@@ -35,7 +35,7 @@ export const SOUND_CHECK = [
   ['Guard: heard something', 'vo_suspicious_2', 0.5], ['Reload: shotgun', 'reload_shotgun', 0.7], ['Reload: MG42', 'reload_mg42', 0.7],
   ['Reload: rocket', 'reload_rocket', 0.7], ['Reload: PIAT', 'reload_piat', 0.7],
 ];
-const EXTRA = ['bullet_crack_1', 'bullet_crack_2', 'bullet_whiz', 'bullet_ricochet', 'bullet_dirt', 'explosion_grenade', 'explosion_large', 'explosion_far', 'mg42_tail', 'pump', 'tank_tracks', 'tank_turret', 'army_truck', 'truck_start', 'siren',
+const EXTRA = ['bullet_crack_1', 'bullet_crack_2', 'bullet_whiz', 'bullet_ricochet', 'bullet_dirt', 'explosion_grenade', 'explosion_large', 'explosion_far', 'tank_gun', 'mg42_tail', 'pump', 'tank_tracks', 'tank_turret', 'army_truck', 'truck_start', 'siren',
   'bombers_drone', 'strafe_50cal', 'flak_burst', 'flak88_fire', 'plane_crash', 'radio_static',   // (the air war: ElevenLabs sound effects)
   'plane_flyover', 'plane_lowpass', 'plane_prop', 'plane_start', 'flak20_fire', 'bomb_fall',
   'sea_waves', 'sea_distant', 'gull_1', 'gull_2', 'gull_3'];   // (the shore: ElevenLabs)   // (planes passing, an engine starting: Pixabay, CREDITS.md)
@@ -527,6 +527,14 @@ export class Audio {
     this.noiseBurst({ at, dur: 1.4, type: 'lowpass', freq: 2400 * k + 300, freqEnd: 120, gain: 1.0 * k, wet: 1.5 });
     this.thump({ at, freq: 34, dur: 1.2, gain: 1.0 * k });
     this.noiseBurst({ at: at + 0.4, dur: 2.5, type: 'lowpass', freq: 500, freqEnd: 120, gain: 0.3 * k, attack: 0.3 });
+  }
+
+  // A tank's main gun firing, heard from `distance` m: its own report (a field gun and a howitzer,
+  // tools/sound/heavy_guns.py), later, duller and quieter far off; the explosion if it isn't loaded.
+  cannon(distance) {
+    const at = Math.min(distance / 343, 2), k = Math.max(0.2, 1 - distance / 1200);
+    if (this.sample('tank_gun', { at, gain: 1.1 * k, filter: 600 + 17000 * k * k, wet: 0.3 })) return;
+    this.explosion(distance + 60);
   }
 
   // A knife takedown: a muffled thump and a short scuffle of cloth.
