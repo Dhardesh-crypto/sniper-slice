@@ -1820,4 +1820,4 @@ The user: the heavy weapons "all sound like light weapons being fired"; a rocket
 - [x] Dev-only weather `sunbreak` ("Sun through the mist"), never drawn: the forest with a low morning sun, no rain.
 - [x] Found on the way: no tree cast a shadow on any map. Impostor quads face the sun, and three draws a front-sided mesh's back faces in the shadow pass. `shadowSide = DoubleSide` in impostor.js; no measurable cost.
 - [x] Checked: before/after shots in Black Pine, Vineyard's olives shadow the hill again, frame cost within noise, 78 unit tests pass.
-- [ ] Your call: make sunbreak a real drawn condition for the forest (or other woods), and deploy.
+- [x] Made a real condition (your OK, 5 Dec): one forest run in three draws "Sun through the mist", with its own briefing line; no other map gets it.

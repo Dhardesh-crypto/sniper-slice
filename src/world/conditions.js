@@ -14,9 +14,10 @@ const KINDS = {
   mist: { weight: 0.15, label: 'Morning mist' },
   dusk: { weight: 0.17, label: 'Dusk' },
   storm: { weight: 0.08, label: 'Thunderstorm' },   // rain, a dark sky, a gale, and lightning (storm.js)
-  // A trial (5 Dec 2026), never drawn, only set from the dev panel: a low morning sun breaking
-  // through the mist, its shafts in the haze between the trees (fx/shafts.js). For the misty forest.
-  sunbreak: { weight: 0, label: 'Sun through the mist' },
+  // Only for a map written with mist and rain of its own (the forest): the rain has stopped and a
+  // low morning sun breaks through the mist, its shafts in the haze between the trees (fx/shafts.js).
+  // One forest run in three (5 Dec 2026).
+  sunbreak: { weight: 0.2, label: 'Sun through the mist', ownMist: true },
 };
 
 // Winter, on top of whatever the weather is: drawn for one run in four, or set in the menu
@@ -60,7 +61,8 @@ export function duskOf(map) {
 function pickWeather(map, seed) {
   const rnd = seeded(seed ^ 0x51ed27);
   // A map written with mist or rain of its own (the forest) keeps it; the dawn mist map can't have more.
-  const allowed = Object.keys(KINDS).filter(k => k === 'briefed' || (!map.fog?.density && !map.weather?.rain && !(k === 'mist' && map.weather?.mist)));
+  const misty = !!(map.fog?.density || map.weather?.rain);
+  const allowed = Object.keys(KINDS).filter(k => k === 'briefed' || (KINDS[k].ownMist ? misty : !misty && !(k === 'mist' && map.weather?.mist)));
   let r = rnd() * allowed.reduce((s, k) => s + KINDS[k].weight, 0), kind = allowed[0];
   for (const k of allowed) { if ((r -= KINDS[k].weight) <= 0) { kind = k; break; } }
   // (Dev: sessionStorage 'sniper-slice.weather' forces one: the dev panel's weather menu sets it.)
