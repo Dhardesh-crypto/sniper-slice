@@ -188,7 +188,7 @@ export function install(g) {
   // ---- Weather: force a run's conditions (restarts), and the storm's lightning (world/storm.js STORM) ----
   const wx = gui.addFolder('Weather').close();
   const W = { weather: sessionStorage.getItem('sniper-slice.weather') ?? 'as drawn', flashes: settings.flashes ?? 'full' };
-  wx.add(W, 'weather', ['as drawn', 'briefed', 'overcast', 'rain', 'mist', 'dusk', 'storm']).name('weather (restarts)').onChange(v => {
+  wx.add(W, 'weather', ['as drawn', 'briefed', 'overcast', 'rain', 'mist', 'dusk', 'storm', 'sunbreak']).name('weather (restarts)').onChange(v => {
     if (v === 'as drawn') sessionStorage.removeItem('sniper-slice.weather'); else sessionStorage.setItem('sniper-slice.weather', v);
     setTimeout(() => location.reload(), 60);
   });

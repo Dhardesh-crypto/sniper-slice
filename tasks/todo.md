@@ -1812,3 +1812,12 @@ The user: the heavy weapons "all sound like light weapons being fired"; a rocket
 - [x] Credits in `public/sounds/CREDITS.md`. Tests 78/78; smoke (bridge, flak, airfield, muted) clean; every new
       sample decodes in the build and `cannon()` plays (checked on a muted offline context).
 - [ ] Open: no real rocket-launch recording yet (the launchers are layered). Not heard in play by me.
+
+## 5 Dec 2026: light shafts in the haze (trial)
+
+- [x] `src/fx/shafts.js`: half-size march through the haze against the sun's shadow map, after the AO (uses its depth; medium/high only). Method from Yuri Artiukh's "Nest" notes; none of his code (no licence).
+- [x] Off everywhere unless a map's light sets `shafts`, or `?shafts` (`?shafts=0.6`) is in the address.
+- [x] Dev-only weather `sunbreak` ("Sun through the mist"), never drawn: the forest with a low morning sun, no rain.
+- [x] Found on the way: no tree cast a shadow on any map. Impostor quads face the sun, and three draws a front-sided mesh's back faces in the shadow pass. `shadowSide = DoubleSide` in impostor.js; no measurable cost.
+- [x] Checked: before/after shots in Black Pine, Vineyard's olives shadow the hill again, frame cost within noise, 78 unit tests pass.
+- [ ] Your call: make sunbreak a real drawn condition for the forest (or other woods), and deploy.

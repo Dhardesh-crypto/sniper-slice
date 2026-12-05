@@ -187,6 +187,10 @@ export function impostorMaterial(bake) {
         material.specularF90 = 0.04; material.specularColorBlended = vec3(0.02);`);
   };
   mat.customProgramCacheKey = () => 'impostor';
+  // Both faces in the shadow pass: three draws a front-sided mesh's back faces there, and this quad
+  // always faces whoever looks, the sun included, so its back was never seen and no tree cast a
+  // shadow at all (found 5 Dec 2026 when the shafts in the haze came out with no beams).
+  mat.shadowSide = THREE.DoubleSide;
   // The shadow: the same quad and cut-out, seen from the sun; for every tree, the ones drawn whole
   // too (theirs cast none: the tree from the sun's side is what a shadow is, at a quad's cost).
   const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });

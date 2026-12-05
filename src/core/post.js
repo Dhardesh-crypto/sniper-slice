@@ -10,6 +10,7 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaftsPass } from '../fx/shafts.js';
 import { activeMap } from '../world/terrain.js';
 import { LIGHT } from '../world/world.js';
 
@@ -60,6 +61,12 @@ export class Post {
     };
     this.composer.addPass(this.gtao);
 
+    // Shafts of sun in the haze (fx/shafts.js): off unless the map's light asks for them (light.shafts)
+    // or ?shafts is in the address; they need the AO's depth, so not on low quality.
+    this.shafts = new ShaftsPass(camera, null, () => this.gtao.enabled ? this.gtao.depthTexture : null);
+    this.shafts.enabled = false;
+    this.composer.addPass(this.shafts);
+
     // Bloom on what's brighter than 8 (the sun, fire), fed only the part above 8 and capped:
     // the stock pass passes a bright pixel's whole value, and the sun's wide halo (up to
     // ~28,000) then flooded the screen white whenever you looked toward it. Green and blue are
@@ -78,6 +85,17 @@ export class Post {
     this.composer.addPass(new OutputPass());
   }
 
+  // The sun the shafts are cast by, and the map's settings for them (null: none). ?shafts turns them
+  // on for any map, at a strength of 1 (or ?shafts=0.6 and the like), for trying them out.
+  setShafts(sun, cfg) {
+    const q = new URLSearchParams(location.search).get('shafts');
+    if (q !== null) cfg = { ...cfg, strength: q === '' ? (cfg?.strength ?? 1) : Number(q) };
+    this.shafts.sun = sun;
+    this.shaftsWanted = !!cfg && cfg.strength > 0;
+    if (this.shaftsWanted) this.shafts.configure(cfg);
+    this.shafts.enabled = this.shaftsWanted && this.gtao.enabled;
+  }
+
   // The grade's warmth (1: red up 4%, blue down 6%, the grade every map had; 0 neutral; above 1
   // warmer) and saturation (1 = none added).
   setGrade(warmth = 1, saturation = 1.08) {
@@ -92,6 +110,7 @@ export class Post {
     this.minPixelRatio = Math.min(this.maxPixelRatio, q === 'low' ? 0.75 : 1);
     this.gtao.enabled = q !== 'low';
     this.bloom.enabled = q !== 'low';
+    this.shafts.enabled = !!this.shaftsWanted && q !== 'low';
     this.setPixelRatio(this.maxPixelRatio);
   }
 
@@ -112,6 +131,7 @@ export class Post {
   setCamera(camera) {
     this.render.camera = camera;
     this.gtao.camera = camera;
+    this.shafts.camera = camera;
   }
 
   setSize(w, h) {

@@ -1,6 +1,6 @@
 // Entry point: renderer, fixed-step simulation loop, menu and settings wiring.
 import * as THREE from 'three';
-import { World } from './world/world.js';
+import { World, LIGHT } from './world/world.js';
 import { Player } from './player/player.js';
 import { Avatar } from './player/avatar.js';
 import { CameraRig } from './player/camera-rig.js';
@@ -195,6 +195,9 @@ arsenal.camera = camera;
 arsenal.avatar = avatar;
 const hud = new Hud();
 const post = new Post(renderer, scene, camera);
+// The sun's shafts in the haze, where the map's light asks for them (light.shafts: their strength).
+const shaftsOf = () => { const L = { ...LIGHT, ...activeMap().light }; return L.shafts ? { strength: L.shafts } : null; };
+post.setShafts(world.sun, shaftsOf());
 const mapView = new MapView(world);
 const search = new Search({ world, player, arsenal, input, audio, hud });
 const carry = new Carry({ world, player, input, audio, hud });
@@ -726,6 +729,7 @@ function nightfall() {
     Object.assign(activeMap(), duskOf(activeMap()));
     const L = world.relight();
     post.setGrade(L.warmth, L.saturation);
+    post.setShafts(world.sun, shaftsOf());
     searchlights.light(); flashlights.light();
     renderer.shadowMap.needsUpdate = true;
     veil.style.opacity = '0';

@@ -14,6 +14,9 @@ const KINDS = {
   mist: { weight: 0.15, label: 'Morning mist' },
   dusk: { weight: 0.17, label: 'Dusk' },
   storm: { weight: 0.08, label: 'Thunderstorm' },   // rain, a dark sky, a gale, and lightning (storm.js)
+  // A trial (5 Dec 2026), never drawn, only set from the dev panel: a low morning sun breaking
+  // through the mist, its shafts in the haze between the trees (fx/shafts.js). For the misty forest.
+  sunbreak: { weight: 0, label: 'Sun through the mist' },
 };
 
 // Winter, on top of whatever the weather is: drawn for one run in four, or set in the menu
@@ -91,6 +94,15 @@ function pickWeather(map, seed) {
     map.weather = { ...map.weather, rain: 1, storm: 1 };
   } else if (kind === 'dusk') {
     Object.assign(map, duskOf(map));
+  } else if (kind === 'sunbreak') {
+    // The rain has stopped and a low sun from the east comes through the mist: the mist kept (a
+    // little thinner, lit warm), the sun strong and low enough to come in under the crowns.
+    map.light = { ...L, zenith: 66, azimuth: 105, sun: 0xffdcae, sunIntensity: 2.6, clouds: 0.3, turbidity: 6,
+      hemi: (L.hemi ?? 0.5) * 0.75, exposure: (L.exposure ?? 0.85), warmth: 0.8, saturation: 1.0, shafts: 1 };
+    const f = map.fog?.density ? { ...map.fog, density: map.fog.density * 0.8 } : { color: fog.getHex(), density: 0.006 };
+    f.color = new THREE.Color(f.color).lerp(new THREE.Color(0xd8d0c0), 0.4).getHex();
+    map.fog = f;
+    map.weather = { ...map.weather, rain: 0 };
   } else {
     map.light = { ...L, sunIntensity: L.sunIntensity * 0.8, exposure: (L.exposure ?? 0.85) + 0.05, warmth: (L.warmth ?? 1) * 0.6, saturation: (L.saturation ?? 1.08) * 0.95 };   // (mist: a cooler, softer grade)
     fog.lerp(new THREE.Color(0xd4d8d6), 0.5);
