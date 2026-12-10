@@ -1828,4 +1828,5 @@ The user: the heavy weapons "all sound like light weapons being fired"; a rocket
 - [x] `src/world/ivy.js`: stirs in the game's wind, patches of snow in winter, no collision (it gives no cover). `?noivy` leaves it off.
 - [x] The leaf is our own drawing (`tools/ivy/leaf.py`): tree.js's lobed one reads as oak.
 - [x] Checked: before/after pictures in `docs/realism/ivy-*`, frame cost within noise, the wind moves the leaves, winter, 78 unit tests, Forest smoke clean.
+- [x] Deployed (c020bd9, Netlify 6b1a8600): the live model and page match the build by hash.
 - [ ] Grown for that ruin only: move or reseed it and it has to be grown again. Other missions' ruins are still bare.
