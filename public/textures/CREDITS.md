@@ -22,4 +22,7 @@ ez-tree by Daniel Greenheck (github.com/dgreenheck/ez-tree, MIT; used only by th
 - the fir's bark: *Bark Brown 02* by Poly Haven (polyhaven.com), CC0 (colour and normal map, 512 px);
 - the beech's bark: *Chinese Hackberry Bark* by Poly Haven (polyhaven.com), CC0 (colour greyed, and normal map, 512 px).
 
+The ivy on Black Pine's ruined house (`models/ivy_ruin.glb`) was grown with tree.js by Casmo
+(github.com/Casmo/tree.js, MIT; used only by the tool in `tools/ivy`, not shipped). Its leaf was drawn in code there.
+
 The ripples on rivers, lakes and the marsh are made in code at load (`src/world/water.js`): no file.

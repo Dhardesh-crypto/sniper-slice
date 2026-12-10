@@ -86,6 +86,7 @@ export const PROPS = {
   vineRow: { file: 'prop_vine_row', turn: 1 },
   rock: { file: 'prop_rock', turn: 0 },
   ruinKit: { file: 'ruin_kit', turn: 0 },   // debris for ruins.js (tools/blender/ruin_kit.py)
+  ivyRuin: { file: 'ivy_ruin', turn: 0 },   // the ivy on Black Pine's ruined house (ivy.js, tools/ivy)
   wreckPanzer: { file: 'wreck_panzer', turn: 3 }, wreckTiger: { file: 'wreck_tiger', turn: 2 }, wreckTruck: { file: 'wreck_truck', turn: 3 },
   wreckCar: { file: 'wreck_car', turn: 3 }, wreckHalftrack: { file: 'wreck_halftrack', turn: 3 },
   wreckPlane: { file: 'wreck_plane', turn: 0 },
@@ -119,7 +120,7 @@ export const hasProp = (k) => !!assets.models[k];
 // [r, g, b]): the textures are rendered albedo, and in the game's light they need taking down.
 // (Shine and sky reflection come from the material step at load: kind foliage or kit, materials.js;
 // the shade is on top of the asset's brightness fix there.)
-const CARDS = new Set(['crown', 'far', 'fern', 'bush', 'litter', 'gorse', 'heather', 'reed', 'marram', 'juniper', 'hedge']);
+const CARDS = new Set(['leaves', 'crown', 'far', 'fern', 'bush', 'litter', 'gorse', 'heather', 'reed', 'marram', 'juniper', 'hedge']);
 const cardMaps = new WeakMap();      // a card texture → its version with leafy mips (foliage-mips.js)
 function cardMap(t) {
   const im = t.image, w = im?.width;
@@ -139,7 +140,7 @@ function cardMap(t) {
 // sides count as the front, so the whole crown shades as one mass. And no sheen: normals leaning
 // skyward meet a level view at a grazing angle, where every surface turns mirror-like (Fresnel),
 // and the crown's sunny side went white with reflected sky; needles are matte.
-function crownShading(m) {
+export function crownShading(m) {
   const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey?.bind(m);
   m.onBeforeCompile = (sh, r) => {
     prev?.call(m, sh, r);

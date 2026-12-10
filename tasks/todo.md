@@ -1821,3 +1821,11 @@ The user: the heavy weapons "all sound like light weapons being fired"; a rocket
 - [x] Found on the way: no tree cast a shadow on any map. Impostor quads face the sun, and three draws a front-sided mesh's back faces in the shadow pass. `shadowSide = DoubleSide` in impostor.js; no measurable cost.
 - [x] Checked: before/after shots in Black Pine, Vineyard's olives shadow the hill again, frame cost within noise, 78 unit tests pass.
 - [x] Made a real condition (your OK, 5 Dec): one forest run in three draws "Sun through the mist", with its own briefing line; no other map gets it.
+
+## 10 Dec 2026: ivy on one ruined house
+
+- [x] Operation Black Pine, the first ruin in `map.cover.ruins`: ivy grown over that house's own walls with tree.js 1.0.0 and frozen to `ivy_ruin.glb` (515 KB, 23k triangles). Needs `TREEJS=<checkout of v1.0.0>` for `tools/ivy/grow.mjs`; npm only has 0.10.0.
+- [x] `src/world/ivy.js`: stirs in the game's wind, patches of snow in winter, no collision (it gives no cover). `?noivy` leaves it off.
+- [x] The leaf is our own drawing (`tools/ivy/leaf.py`): tree.js's lobed one reads as oak.
+- [x] Checked: before/after pictures in `docs/realism/ivy-*`, frame cost within noise, the wind moves the leaves, winter, 78 unit tests, Forest smoke clean.
+- [ ] Grown for that ruin only: move or reseed it and it has to be grown again. Other missions' ruins are still bare.

@@ -14,6 +14,7 @@ import { buildCover } from '../world/cover.js';
 import { waterSurfaceAt } from '../world/terrain.js';
 import { M, Builder, sirenPole } from '../world/kit.js';
 import { shellHouse } from '../world/ruins.js';
+import { ivy } from '../world/ivy.js';
 import { building, furniture, ladder, timberFrame } from '../world/buildings.js';
 import { Soldier } from '../world/soldier.js';
 import { vehicleModel } from '../world/vehicle-models.js';
@@ -378,6 +379,7 @@ function site(scene) {
 
   // The walls, crates and ruins of the map's `cover` (world/cover.js), and the ladders up to the ruins' boards.
   ladders.push(...buildCover(b).ladders);
+  ivy(b, 'ivyRuin', { x: 55, y: heightAt(55, -172), z: -172 });   // (on the first of them: its walls are what it was grown over)
   return {
     solids: b.solids, boxes: b.boxes, soldiers, ladders, doors, siren, towerTops,
     spawn: new THREE.Vector3(START.x, heightAt(START.x, START.z), START.z),
@@ -484,4 +486,4 @@ const briefing = `
     If the siren at the camp sounds, a truck of reinforcements comes up the road.</p>`;
 
 export default { id: 'forest', looks: ['guardCamo', 'guardFlamer', 'guardSergeant', 'guardSniper', 'officerLieutenant'],   // the characters this mission dresses its men in: loaded for it alone (main.js); keep in step with every `look:` above (tools/smoke.mjs reports one that's missing)
-  props: ['ruinKit', 'drums', 'logs', 'sawBench', 'tent', 'kitchen', 'supplies', 'motorcycle', 'sandbags', 'halftrack', 'haystack', 'cart', 'well', 'pole', 'signpost', 'felledTree', 'horseCart', 'rock'], subtitle: 'Operation Black Pine · Apennines, 1944', map, site, def, intel, briefing };
+  props: ['ruinKit', 'ivyRuin', 'drums', 'logs', 'sawBench', 'tent', 'kitchen', 'supplies', 'motorcycle', 'sandbags', 'halftrack', 'haystack', 'cart', 'well', 'pole', 'signpost', 'felledTree', 'horseCart', 'rock'], subtitle: 'Operation Black Pine · Apennines, 1944', map, site, def, intel, briefing };

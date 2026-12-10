@@ -1,0 +1,11 @@
+{ "origin": [55, 62.36, -172], "season": 0.45, "strands": { "sides": 3, "sections": 5 },
+  "species": { "climber": { "sideSpacing": 0.26, "density": 0.72, "leafSpacing": 0.06, "hang": 0.45, "leaders": 5, "radius": 0.016, "climbingTendency": 0.5, "leafLift": 28 }, "foliage": { "size": 0.105, "sizeVariation": 0.45, "density": 0.85 }, "flowers": { "count": 0 }, "fruit": { "count": 0 } },
+  "plants": [
+    { "seed": 3, "at": [3.3, 0, 3.3], "reach": 6 },
+    { "seed": 21, "at": [2.6, 0, 3.3], "reach": 5 },
+    { "seed": 8, "at": [4.3, 0, 2.5], "reach": 6.5 },
+    { "seed": 12, "at": [4.3, 0, 1.7], "reach": 6 },
+    { "seed": 31, "at": [3.9, 0, 3.3], "reach": 6.5 },
+    { "seed": 44, "at": [4.3, 0, 0.7], "reach": 2.6 },
+    { "seed": 17, "at": [1.5, 0, 3.3], "reach": 2.8 },
+    { "seed": 5, "at": [4.3, 0, -1.6], "reach": 4 } ] }
