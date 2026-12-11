@@ -1830,3 +1830,10 @@ The user: the heavy weapons "all sound like light weapons being fired"; a rocket
 - [x] Checked: before/after pictures in `docs/realism/ivy-*`, frame cost within noise, the wind moves the leaves, winter, 78 unit tests, Forest smoke clean.
 - [x] Deployed (c020bd9, Netlify 6b1a8600): the live model and page match the build by hash.
 - [ ] Grown for that ruin only: move or reseed it and it has to be grown again. Other missions' ruins are still bare.
+
+## 11 Dec 2026: the Springfield's second barrel
+
+- [x] The generated model had a pipe with its own muzzle from behind the bolt over the stock. Cut off and both holes closed (`models-src/refs/remove_rifle_pipe.py`, original beside it; models-src is not in git). The other long guns looked at (Enfield, G43, M1 Carbine, De Lisle, trench gun, MG42) are fine.
+- [x] Scaled to its real length without the pipe, it is about 6% bigger in the hands and the grip sits on the stock's wrist; the muzzle is where it was (0.781 m from the grip).
+- [x] Asset version raised to 3, or returning players would keep the old model for a year.
+- [x] Checked: carried and aimed against the old model, the loadout picture, 78 unit tests, build.
