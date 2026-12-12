@@ -1844,3 +1844,4 @@ The user: the heavy weapons "all sound like light weapons being fired"; a rocket
 - [x] Poppy and crown anemone cards, grown with TreeGen and merged by `tools/flowers/build.mjs` into `ground_flowers.glb` (150 KB, two 6-triangle meshes, WebP maps). Loaded only on maps whose ground lists them.
 - [x] In the open Tuscan mix, Vineyard and the town (7000 poppies, 3000 anemones), and the harbour inland above the dunes (4000 / 1800). None in winter.
 - [x] Checked in the browser: all placed, no console errors, frame time unchanged (~8.5 ms with or without), none in winter; 78 unit tests; harbour smoke clean. Vineyard and town smoke runs timed out on a loaded Mac (the baseline did too), so they were checked by hand instead.
+- [x] Deployed (51dd387, Netlify 6b1d2ac5): the live model and code match the build by hash.
