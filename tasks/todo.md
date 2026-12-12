@@ -1837,3 +1837,10 @@ The user: the heavy weapons "all sound like light weapons being fired"; a rocket
 - [x] Scaled to its real length without the pipe, it is about 6% bigger in the hands and the grip sits on the stock's wrist; the muzzle is where it was (0.781 m from the grip).
 - [x] Asset version raised to 3, or returning players would keep the old model for a year.
 - [x] Checked: carried and aimed against the old model, the loadout picture, 78 unit tests, build.
+
+## 12 Dec 2026: wildflowers in the Tuscan fields
+
+- [x] Tested ProcThreeTree / TreeGen (MIT) against our plants (`Research/vendor-trials/treegen-test/NOTES.md`): its shrubs and ferns are heavier and darker than ours, no swap; its wildflower cards cost the same as our cards.
+- [x] Poppy and crown anemone cards, grown with TreeGen and merged by `tools/flowers/build.mjs` into `ground_flowers.glb` (150 KB, two 6-triangle meshes, WebP maps). Loaded only on maps whose ground lists them.
+- [x] In the open Tuscan mix, Vineyard and the town (7000 poppies, 3000 anemones), and the harbour inland above the dunes (4000 / 1800). None in winter.
+- [x] Checked in the browser: all placed, no console errors, frame time unchanged (~8.5 ms with or without), none in winter; 78 unit tests; harbour smoke clean. Vineyard and town smoke runs timed out on a loaded Mac (the baseline did too), so they were checked by hand instead.

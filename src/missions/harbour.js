@@ -120,6 +120,7 @@ const map = {
     grass: [{ x: -150, z: 176, r: 9 }, { x: 70, z: 172, r: 9 }, { x: 0, z: 150, r: 8 }, { x: 300, z: 120, r: 9 }],
   },
   ground: { bush: 1500, rock1: 450, rock2: 1400, rock3: 110,
+    poppy: { n: 4000, where: (at) => at.y > 6.5 }, anemone: { n: 1800, where: (at) => at.y > 6.5 },   // (inland, above the dunes)
     marram: { n: 2600, where: (at) => Math.abs(at.x) > DX && at.y > 0.9 && at.y < 6.5 && at.z < 60 },
     reed: { n: 1500, where: (at) => at.water != null && at.water > 1 && at.y > at.water - 0.45 && at.y < at.water + 0.35 } },
   checkGoals: [[-30, 232], [132, 176], [300, 110]],

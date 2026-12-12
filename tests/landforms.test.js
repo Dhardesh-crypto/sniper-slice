@@ -229,9 +229,10 @@ test('nearestRoad: several roads and tracks; the old one-road function still ans
 test('biomes: tuscan is the default; the others name their trees and models', () => {
   assert.equal(biomeOf({}), null); assert.equal(biomeOf({ biome: 'tuscan' }), null);
   assert.deepEqual(plantedTrees({ half: 400 }), ['olive', 'cypress', 'pine', 'beech']);   // (recipes.js: oak in the gullies, the beech model)
-  assert.deepEqual(plantProps({ half: 400 }), ['treeOlive', 'treeCypress', 'treePine', 'treeBeech']);
+  assert.deepEqual(plantProps({ half: 400 }), ['treeOlive', 'treeCypress', 'treePine', 'treeBeech', 'groundFlowers']);   // (the open country's wildflowers: ground.js OPEN)
   assert.deepEqual(plantedTrees({ half: 500, plant: 'liguria' }), ['olive', 'pine', 'cypress']);
-  assert.deepEqual(plantProps({ half: 500, forest: { counts: { fir: 6500, beech: 2200, olive: 0 } } }), ['treeFir', 'treeBeech']);
+  assert.deepEqual(plantProps({ half: 500, forest: { counts: { fir: 6500, beech: 2200, olive: 0 } }, ground: { fern: 9000 } }), ['treeFir', 'treeBeech']);
+  assert.deepEqual(plantProps({ half: 400, ground: { bush: 1500, poppy: 7000 } }).at(-1), 'groundFlowers');
   for (const k of ['alpine', 'coast', 'heath', 'bocage', 'limestone']) assert.ok(BIOMES[k].trees && BIOMES[k].ground && BIOMES[k].paint, k);
   const a = biomeOf({ biome: { kind: 'alpine', treeLine: 120 } });
   assert.equal(a.o.treeLine, 120); assert.equal(a.o.snowLine, 135);

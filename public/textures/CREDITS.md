@@ -25,4 +25,8 @@ ez-tree by Daniel Greenheck (github.com/dgreenheck/ez-tree, MIT; used only by th
 The ivy on Black Pine's ruined house (`models/ivy_ruin.glb`) was grown with tree.js by Casmo
 (github.com/Casmo/tree.js, MIT; used only by the tool in `tools/ivy`, not shipped). Its leaf was drawn in code there.
 
+The poppies and crown anemones in the Tuscan fields (`models/ground_flowers.glb`) were grown, textures
+included, with ProcThreeTree / TreeGen by SamG-Coder and contributors (github.com/SamG-Coder/ProcThreeTree,
+MIT, © 2026; used only to make the source files that `tools/flowers/build.mjs` merges, not shipped).
+
 The ripples on rivers, lakes and the marsh are made in code at load (`src/world/water.js`): no file.

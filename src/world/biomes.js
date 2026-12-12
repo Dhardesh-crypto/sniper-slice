@@ -188,6 +188,9 @@ export function recipeFor(map) {
 
 // The ground kinds that live in the second model (ground_biome.glb): loaded only by maps that use them.
 export const BIOME_KINDS = ['gorse', 'heather', 'reed', 'marram', 'juniper', 'hedge', 'scree'];
+// The wildflowers (TreeGen: tools/flowers/build.mjs → models/ground_flowers.glb), a third model the
+// same way; the Tuscan default's open country (ground.js OPEN) has them too.
+export const FLOWER_KINDS = ['poppy', 'anemone'];
 export function groundCounts(map) {
   return map?.ground ?? biomeOf(map)?.ground ?? null;
 }
@@ -199,5 +202,6 @@ export function plantProps(map) {
   const trees = plantedTrees(map).map(k => TREE_PROPS[k]).filter(Boolean);
   const g = groundCounts(map) ?? {};
   const second = map?.hedges?.length || Object.keys(g).some(k => BIOME_KINDS.includes(k));
-  return second ? [...trees, 'groundBiome'] : trees;
+  const flowers = groundCounts(map) ? Object.keys(g).some(k => FLOWER_KINDS.includes(k)) : !biomeOf(map);
+  return [...trees, ...(second ? ['groundBiome'] : []), ...(flowers ? ['groundFlowers'] : [])];
 }

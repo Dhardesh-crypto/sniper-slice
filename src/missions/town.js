@@ -232,7 +232,7 @@ const map = {
     windmills: [{ ...MILL }],
     grass: [{ x: 250, z: -100, r: 9 }, { x: 340, z: 40, r: 9 }, { x: -20, z: -160, r: 9 }, { x: 210, z: 10, r: 8 }],
   },
-  ground: { bush: 1500, rock1: 450, rock2: 1400, rock3: 110,
+  ground: { bush: 1500, rock1: 450, rock2: 1400, rock3: 110, poppy: 7000, anemone: 3000,
     reed: { n: 2400, where: (at) => at.water != null && at.y > at.water - 0.5 && at.y < at.water + 0.4 } },
   checkGoals: [[380, -52], [-86, -160], [240, -54]],
   // The garrison's places (mission/zones.js): an alarm wakes one, those in earshot send two men,

@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { heightAt, normalAt, MAP_HALF_X, MAP_HALF_Z, keepClear, inPlayArea, activeMap, activeBiome, waterSurfaceAt } from './terrain.js';
 import { fbm, makeRng } from './noise.js';
-import { groundCounts, areaKm2, BIOME_KINDS } from './biomes.js';
+import { groundCounts, areaKm2, BIOME_KINDS, FLOWER_KINDS } from './biomes.js';
 import { makePath, pointAt } from './landforms.js';
 import { modelParts } from './props.js';
 import { addBrush } from './vegetation.js';
@@ -40,7 +40,14 @@ Object.assign(KINDS, {
   scree: { scale: [0.9, 2.2], noShadow: true, range: 130, slope: 0.45, sink: 0.03, lie: true, rock: true, shade: [0.5, 0.48, 0.45] },
   hedge: { scale: [0.95, 1.15], range: 260, slope: 0, shade: [0.5, 0.58, 0.4], solid: 0.6 },   // (laid along a map's `hedges`, not scattered)
 });
-const OPEN = { bush: 1500, rock1: 450, rock2: 1400, rock3: 110 };
+// Wildflowers in the open grass (TreeGen's Common Poppy and Crown Anemone, tools/flowers/build.mjs →
+// models/ground_flowers.glb): crossed cut-out cards, 6 triangles each, in patches. Not in winter.
+// (Seen through a scope out to 4 × range, so a poppy field still shows from a hilltop.)
+Object.assign(KINDS, {
+  poppy: { scale: [0.8, 1.3], noShadow: true, range: 75, slope: 0.85, clump: 0.63, shade: 1 },
+  anemone: { scale: [0.9, 1.4], noShadow: true, range: 65, slope: 0.85, clump: 0.66, shade: 1 },
+});
+const OPEN = { bush: 1500, rock1: 450, rock2: 1400, rock3: 110, poppy: 7000, anemone: 3000 };
 const HEDGE_LEN = 4;     // m: one section of hedge (its model's length)
 let rockMat = null;
 
@@ -49,6 +56,7 @@ export function buildGround(scene, { boxes = [], water = null }) {
   const parts = modelParts('groundDetail', shades);
   if (!parts) return { chunks: [], solids: [], trees: [] };
   Object.assign(parts, modelParts('groundBiome', shades) ?? {});   // (the biomes' kinds, if this map loaded them)
+  Object.assign(parts, modelParts('groundFlowers', shades) ?? {}); // (the wildflowers, likewise)
   // What lies on this map: its own mix, or its biome's (per km², with where each kind grows), or
   // the open country's. A biome's entry is a count or { n, where(at) } (biomes.js).
   const B = activeBiome(), biomeMix = !activeMap().ground && B?.ground, km2 = areaKm2(activeMap());
@@ -76,7 +84,7 @@ export function buildGround(scene, { boxes = [], water = null }) {
     const mat = kind.startsWith('rock') || K?.rock ? (rockMat ??= rockMaterial(ROCK_LOOK)) : part?.material;   // (stones: stone.js)
     const where = typeof entry === 'object' ? entry.where : null;
     const count = Math.round((typeof entry === 'object' ? entry.n : entry) * (biomeMix ? km2 : 1));
-    if (!K || !part || !count) continue;
+    if (!K || !part || !count || (activeMap().winter && FLOWER_KINDS.includes(kind))) continue;
     const byChunk = new Map();
     let placed = 0, tries = 0;
     while (placed < count && tries++ < count * 30) {
