@@ -40,7 +40,7 @@ import { Disguise } from './player/disguise.js';
 import { Driving } from './player/driving.js';
 import { Flashlights } from './world/flashlights.js';
 import { pickConditions } from './world/conditions.js';
-import { runSeed, seeded } from './core/run.js';
+import { contract, runSeed, seeded } from './core/run.js';
 import { Masking } from './stealth/masking.js';
 import { Stealth } from './stealth/stealth.js';
 import { GuardAI } from './ai/guards.js';
@@ -64,8 +64,10 @@ import { Storm } from './world/storm.js';
 import { addAnimals, startle, tickAnimals, herdEvents } from './world/animals.js';
 import { activeMap } from './world/terrain.js';
 import { Items } from './player/items.js';
-import { Saves } from './core/saves.js';
-import { Profile } from './core/profile.js';
+import { Saves, readSlot, pendingSlot } from './core/saves.js';
+import { Profile, setTerms } from './core/profile.js';
+import { equalTerms } from './core/difficulty.js';
+import { asker, contractBrief, contractEnd, contractOrders, copyChallenge, leaveContract, renderContract } from './ui/contract.js';
 import { Pickups } from './world/pickups.js';
 import { BeltGrenades } from './world/belt-grenades.js';
 import { Rockets } from './weapons/rockets.js';
@@ -135,7 +137,9 @@ const MISSION_MODULES = {
   radar: () => import('./missions/coast.js'),
   flak: () => import('./missions/flak.js'),
 };
-const missionId = MISSION_MODULES[currentMissionId()] ? currentMissionId() : 'vineyard';
+// (a daily contract, core/contract.js: its own mission, kit and terms; a checkpoint's kit as it was then)
+const missionId = contract?.mission ?? (MISSION_MODULES[currentMissionId()] ? currentMissionId() : 'vineyard');
+if (contract) { setTerms({ loadout: structuredClone(readSlot(pendingSlot())?.loadout ?? contract.kit) }); equalTerms(true); }
 const M = (await MISSION_MODULES[missionId]()).default;
 {
   // Characters: you, the plain guard (reinforcements, patrols, any look that's missing), the
@@ -156,13 +160,13 @@ const M = (await MISSION_MODULES[missionId]()).default;
   playBtn.textContent = 'Building the map…';
 }
 M.map.id ??= missionId;                          // (its far country: textures/horizon_<id>.webp)
-const conditions = pickConditions(M.map, runSeed, settings.season); // this run's weather: as briefed, or overcast, rain, mist; and maybe winter
+const conditions = pickConditions(M.map, runSeed, contract ? 'random' : settings.season); // this run's weather: as briefed, or overcast, rain, mist; and maybe winter
 useMap(M.map);
 document.querySelector('#menu .sub').textContent = M.subtitle + (conditions.label ? ` · ${conditions.label}` : '');
 if (M.briefing) document.getElementById('briefing').innerHTML = M.briefing + (conditions.label ? `<p><b>Conditions today:</b> ${conditions.label.toLowerCase()}. ${conditions.kind === 'overcast' ? 'Flat light, the far hills hazy.' : conditions.kind === 'dusk' ? 'The light is going; the searchlights are on and the guards carry torches. Keep out of the beams (a torch finds you even in tall grass), or shoot the lamps out.' : conditions.kind === 'sunbreak' ? 'The rain has stopped and a low sun is coming through the mist from the east. No rain to cover your noise now, and looking east you look into the sun.' : conditions.kind === 'storm' ? 'They see less far in the rain, and the thunder covers a shot fired while it rolls: watch for the flash and count. But a flash lights everything up: lie low when the sky goes white.' : 'They see less far than usual; ' + (conditions.kind === 'rain' ? 'the rain also covers some of your noise.' : 'the mist lifts nothing before noon.')}</p>` : '');
 // (a mission whose evening falls while you're in it says so: nightfall, below)
 if (M.def?.evening && conditions.kind === 'briefed') document.getElementById('briefing').insertAdjacentHTML('beforeend', `<p><b>The light:</b> evening falls about ${Math.round(M.def.evening.at / 60)} minutes in. By day they see you from further off, but you see everything: look the place over. At dusk they see a quarter less far, and the searchlights and torches are lit: that is the time for the shot, if you keep out of the beams.</p>`);
-document.getElementById('briefing').insertAdjacentHTML('afterbegin', storyLine(missionId));   // (the story so far: missions/story.js)
+if (!contract) document.getElementById('briefing').insertAdjacentHTML('afterbegin', storyLine(missionId));   // (the story so far: missions/story.js)
 if (conditions.winter) document.getElementById('briefing').insertAdjacentHTML('beforeend', `<p>Snow on the ground: tracks show (the guards' show you their rounds; a guard who finds yours follows them), and a dark uniform shows up against it${conditions.snowing ? '; the falling snow hides you a little' : ''}. The guards gather round their fires.</p>`);
 
 const input = new Input(canvas);
@@ -263,7 +267,7 @@ pickups.onPerk = () => { mission.stats.perk = true; renderCampaign(); };   // (t
 arsenal.heavyOwned = (id) => profile.ownsWeapon(id);
 pickups.onHeavy = (id) => { profile.setWeapon('heavy', id); applyLoadout(profile.loadout); };
 // The test armoury fills the heavy ammunition too.
-const fillHeavyForTest = () => { if (profile.testAll) for (const [id, a] of Object.entries(HEAVY_AMMO)) arsenal.heavyAmmo[id] = Math.max(arsenal.heavyAmmo[id], a.max); };
+const fillHeavyForTest = () => { if (profile.testAll && !contract) for (const [id, a] of Object.entries(HEAVY_AMMO)) arsenal.heavyAmmo[id] = Math.max(arsenal.heavyAmmo[id], a.max); };
 fillHeavyForTest();
 search.pickups = pickups;
 pickups.arsenal = arsenal; pickups.items = items; pickups.explosions = explosions;
@@ -289,12 +293,13 @@ const wire = new Wire({ scene, world, interactions, stealth, audio, hud, pickups
 interactions.onSafe = (safe) => { if (safe.objective) mission.complete(safe.objective, safe.objectiveText ?? 'SAFE OPENED'); };
 search.onPapers = () => { if (mission.papersDoc) interactions.give(mission.papersDoc); };
 const loadoutUI = new LoadoutUI({ profile, apply: applyLoadout });
+const CONTRACT_KIT = 'A contract is played with its own kit. What you find is yours for the campaign.';
 const benchEl = document.getElementById('bench');
 let benchOpen = false;
 function openBench() {
   benchOpen = true;
   benchEl.classList.add('on');
-  loadoutUI.render(document.getElementById('loadout-bench'), { editable: true });
+  loadoutUI.render(document.getElementById('loadout-bench'), contract ? { editable: false, note: CONTRACT_KIT } : { editable: true });
   input.unlock();
 }
 function closeBench() {
@@ -306,7 +311,9 @@ function closeBench() {
 pickups.onBench = openBench;
 document.getElementById('bench-close').addEventListener('click', closeBench);
 addEventListener('keydown', (e) => { if (e.code === 'Escape' && benchOpen) closeBench(); });
-const renderMenuLoadout = () => loadoutUI.render(document.getElementById('loadout-menu'), profile.testAll
+const renderMenuLoadout = () => loadoutUI.render(document.getElementById('loadout-menu'), contract
+  ? { editable: false, note: CONTRACT_KIT }
+  : profile.testAll
   ? { editable: true, note: 'Test armoury (Settings): everything unlocked, and you can change it any time.' }
   : started
   ? { editable: false, note: 'The mission is under way: find a workbench to change your weapons and parts.' }
@@ -315,7 +322,7 @@ const renderMenuLoadout = () => loadoutUI.render(document.getElementById('loadou
 function renderCampaign() {
   const el = document.getElementById('campaign');
   el.innerHTML = CAMPAIGN.map((m, i) => {
-    const done = profile.completed(m.id), open = profile.unlocked(CAMPAIGN, m.id), current = m.id === missionId;
+    const done = profile.completed(m.id), open = profile.unlocked(CAMPAIGN, m.id), current = !contract && m.id === missionId;
     const status = current ? 'playing' : !open ? 'locked' : done ? 'done ✓' : 'ready';
     const intel = profile.intel(m.id).length;
     // (the mission's hidden cache, core/perks.js: what it taught you once found; that there is one, before)
@@ -337,6 +344,8 @@ function renderCampaign() {
   }));
 }
 renderCampaign();
+const contractCard = () => renderContract({ el: document.getElementById('contract'), profile, conditions, ask: asker({ input, started: () => started }) });
+contractCard();
 
 // Settings → Testing: the test armoury, and a sound check for every weapon sample.
 const testAll = document.getElementById('set-testall');
@@ -348,14 +357,14 @@ document.getElementById('sound-check').append(...SOUND_CHECK.map(([label, name, 
   b.addEventListener('click', async () => { b.classList.add('playing'); await audio.check(name, gain); setTimeout(() => b.classList.remove('playing'), 600); });
   return b;
 }));
-const saves = new Saves({ world, player, arsenal, items, stealth, masking, ai, hotspots, tank, explosions, mission, search, mapView, hud, audio, pickups, beltGrenades, interactions, wire, missionId, applyLoadout });
+const saves = new Saves({ world, player, arsenal, items, stealth, masking, ai, hotspots, tank, explosions, mission, search, mapView, hud, audio, pickups, beltGrenades, interactions, wire, missionId, applyLoadout, contract: contract && { day: contract.day, beat: contract.beat, onDay: contract.onDay } });
 const jobs = new SideJobs({ world, mission, ai, interactions, hud, saves });   // two side jobs drawn for this run
 // Checkpoints: an autosave each time an objective is done (not the last one: the mission's over).
 const completeObjective = mission.complete.bind(mission);
 mission.complete = (id, message) => {
   const was = mission.obj(id).done;
   completeObjective(id, message);
-  if (!was && !mission.done) setTimeout(() => { if (saves.save('auto').ok) hud.message('CHECKPOINT SAVED', ''); }, 1500);
+  if (!was && !mission.done) setTimeout(() => { if (saves.save(contract ? 'contract' : 'auto').ok) hud.message('CHECKPOINT SAVED', ''); }, 1500);
 };
 const takedown = new Takedown({ world, player, avatar, stealth, input, audio, fx, hud, arsenal });
 takedown.dogs = dogs;   // (F knifes a dog that's close)
@@ -372,7 +381,7 @@ mapView.mission = mission;
 mapView.hotspots = hotspots;
 arsenal.onShot = (origin, def) => { stealth.gunshot(origin, def); mission.onShot(); tutorial.onShot(); };
 // What the Germans have learnt about you so far, and what they do on the ways in.
-const orders = garrisonOrders(profile.habits);
+const orders = contract ? null : garrisonOrders(profile.habits);   // (a contract: the same orders for everyone)
 if (orders?.sight) stealth.sightK = orders.sight;
 if (orders?.ears) stealth.earsK = orders.ears;
 if (orders?.dogs) dogs.more(orders.dogs);
@@ -386,7 +395,7 @@ const alarms = new Alarms({ scene, world, player, stealth, ai, interactions, aud
 stealth.alarms = alarms;
 herdEvents.onBolt = (at) => stealth.disturbance(at, 80);   // (a guard sees the herd go)
 if (orders) document.getElementById('briefing').insertAdjacentHTML('afterbegin', `<p class="brief"><b>The garrison:</b> ${orders.text}</p>`);
-document.getElementById('briefing').insertAdjacentHTML('beforeend', challengesHtml(mission, profile.challenges(missionId)));
+document.getElementById('briefing').insertAdjacentHTML('beforeend', contract ? contractBrief() : challengesHtml(mission, profile.challenges(missionId)));
 stealth.onRaise = (why) => mission.onRaise(why);
 const endScreen = document.getElementById('end');
 // The mission is over (won, failed or dead): every running loop stops, the music too.
@@ -396,6 +405,7 @@ function silence() {
   audio.stopMusic();
 }
 mission.onComplete = (sum) => {
+  if (contract) { endContract(sum); return; }
   profile.completeMission(missionId);     // the next mission unlocks
   noteHabits(profile, mission.stats, ai.alarm.count);
   const scored = scoreChallenges({ profile, missionId, mission, pickups, sum: { stats: mission.stats, rating: sum.rating, alarms: ai.alarm.count, time: mission.time, mission } });
@@ -417,6 +427,26 @@ mission.onComplete = (sum) => {
   silence();
   input.unlock();
 };
+// A contract's end: its score, and the challenge to send on. The campaign isn't touched.
+function endContract(sum) {
+  const { score, lines, link } = contractEnd({ profile, mission, rating: sum.rating, alarms: ai.alarm.count });
+  endScreen.querySelector('h2').textContent = 'CONTRACT DONE';
+  document.getElementById('rating').textContent = `SCORE ${score.total.toLocaleString('en-GB')} · ${sum.rating}`;
+  const rows = [...score.rows.map(([k, v], i) => [k, i ? `${v > 0 ? '+' : '−'}${Math.abs(v).toLocaleString('en-GB')}` : v.toLocaleString('en-GB')]), sum.rows.find(r => r[0] === 'Time')];
+  document.getElementById('end-stats').innerHTML = rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('');
+  document.getElementById('report').innerHTML = `<p>${lines.join(' ')}</p>`;
+  const nextBtn = document.getElementById('next'), againBtn = document.getElementById('again'), copyBtn = document.getElementById('copy'), box = document.getElementById('copy-link');
+  copyBtn.hidden = false;
+  copyBtn.onclick = () => copyChallenge({ button: copyBtn, box, link, total: score.total });
+  againBtn.textContent = 'Try again'; againBtn.classList.add('ghost');
+  nextBtn.textContent = 'Back to the campaign'; nextBtn.classList.add('ghost');
+  nextBtn.onclick = leaveContract;
+  contractCard();
+  endScreen.classList.add('on');
+  menu.classList.add('hidden');
+  silence();
+  input.unlock();
+}
 mission.onFail = (why) => {
   deathScreen.querySelector('h2').textContent = why;
   deathScreen.classList.add('on');
@@ -429,7 +459,7 @@ document.getElementById('restart').addEventListener('click', () => location.relo
 
 // Save / load slots in the menu.
 const slotsEl = document.getElementById('slots');
-const SLOT_NAMES = { 1: 'Slot 1', 2: 'Slot 2', 3: 'Slot 3', auto: 'Checkpoint (autosave)', quick: 'Quick save (F5)' };
+const SLOT_NAMES = { 1: 'Slot 1', 2: 'Slot 2', 3: 'Slot 3', auto: 'Checkpoint (autosave)', quick: 'Quick save (F5)', contract: 'Contract checkpoint' };
 function showSlots(mode, toggle = true) {
   if (toggle && slotsEl.classList.contains('on') && slotsEl.dataset.mode === mode) { slotsEl.classList.remove('on'); return; }
   slotsEl.dataset.mode = mode;
@@ -440,7 +470,8 @@ function showSlots(mode, toggle = true) {
   const list = slotsEl.querySelector('.list');
   list.innerHTML = '';
   for (const { slot, save } of saves.list()) {
-    if (mode === 'save' && (slot === 'auto' || slot === 'quick')) continue;
+    if (mode === 'save' && (slot === 'auto' || slot === 'quick' || slot === 'contract')) continue;
+    if (slot === 'contract' && !save) continue;
     const b = document.createElement('button');
     const when = save ? new Date(save.savedAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) : '';
     b.innerHTML = `<span>${SLOT_NAMES[slot]}${save ? ` · ${save.label}` : ' · empty'}</span><small>${when}</small>`;
@@ -580,11 +611,13 @@ bind('set-quality', 'quality', () => '');
 bind('set-aim', 'aimMode', () => '');
 bind('set-season', 'season', () => '');
 bind('set-flashes', 'flashes', () => '');
+// (a contract has its own season and is played on normal)
+if (contract) for (const id of ['set-season', 'set-ballistics', 'set-guards', 'set-combat']) { const el = document.getElementById(id); el.disabled = true; el.title = 'Set by the contract: yours come back afterwards'; }
 document.getElementById('set-season')?.addEventListener('change', () => setTimeout(() => location.reload(), 60));   // (the map is built for its season: start again)
 
 // The story: before the first start, Ellis's orders on a dispatch card (read out); a loaded game
 // goes straight in. The click that closes the card starts the mission.
-const story = STORY[missionId];
+const story = contract ? contractOrders() : STORY[missionId];
 let briefed = !story;
 const playVoice = (name) => {
   try {
@@ -599,12 +632,12 @@ function showDispatch(then) {
   const card = document.getElementById('dispatch');
   card.querySelector('.date').textContent = story.date;
   card.querySelector('h2').textContent = story.title;
-  card.querySelector('.from').textContent = `From ${HANDLER} · to Kestrel`;
+  card.querySelector('.from').textContent = contract ? 'One try or ten: your best score counts' : `From ${HANDLER} · to Kestrel`;
   const body = card.querySelector('.body');
   body.textContent = '';
   card.classList.add('on');
   menu.classList.add('hidden');
-  playVoice(`story_${missionId}_intro`);
+  if (!contract) playVoice(`story_${missionId}_intro`);
   // Typed out as he speaks (about his pace), all at once on a click.
   let i = 0;
   const words = orders ? `${story.intro}\n\n${orders.text}` : story.intro;   // (what the garrison has learnt: mission/garrison.js)
@@ -644,7 +677,7 @@ input.onLockChange = (locked) => {
     takeStart();        // the way in chosen in the Mission tab
     renderApproaches();
     loadLater();        // what the mission didn't need to start (the end of this file)
-    const train = () => { if (chosenStart() === 'start') tutorial.begin(); };   // the first mission's training, the first time (mission/tutorial.js): on the start hill only
+    const train = () => { if (!contract && chosenStart() === 'start') tutorial.begin(); };   // the first mission's training, the first time (mission/tutorial.js): on the start hill only
     if (!loadedSlot && !new URLSearchParams(location.search).has('nofly')) startFlyover(train); else train();
   }
   // Pause while the menu is up (not for the map, which pauses on its own).
@@ -782,7 +815,7 @@ function tick(dt) {
   }
   if (input.wasPressed('F3')) ai.pathLines.visible = hud.debugOn = !hud.debugOn;
   if (input.wasPressed('F5')) { const r = saves.save('quick'); hud.message(r.ok ? 'QUICK SAVED' : `CAN'T SAVE: ${r.why.toUpperCase()}`, r.ok ? '' : 'wound'); }
-  if (input.wasPressed('F9')) { if (!saves.load('quick')) hud.message('NO QUICK SAVE YET', 'wound'); }
+  if (input.wasPressed('F9')) { if (contract ? readSlot('contract')?.contract?.day !== contract.day || !saves.load('contract') : !saves.load('quick')) hud.message(contract ? 'NO CHECKPOINT YET' : 'NO QUICK SAVE YET', 'wound'); }
   if (input.wasPressed('KeyT')) trajLine.visible = !trajLine.visible;
   if (player.dead) { input.keys.clear(); input.buttons.clear(); input.pressed.clear(); }
   player.tick(dt, { aiming: arsenal.aiming });

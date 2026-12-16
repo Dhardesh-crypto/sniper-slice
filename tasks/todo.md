@@ -1845,3 +1845,41 @@ The user: the heavy weapons "all sound like light weapons being fired"; a rocket
 - [x] In the open Tuscan mix, Vineyard and the town (7000 poppies, 3000 anemones), and the harbour inland above the dunes (4000 / 1800). None in winter.
 - [x] Checked in the browser: all placed, no console errors, frame time unchanged (~8.5 ms with or without), none in winter; 78 unit tests; harbour smoke clean. Vineyard and town smoke runs timed out on a loaded Mac (the baseline did too), so they were checked by hand instead.
 - [x] Deployed (51dd387, Netlify 6b1d2ac5): the live model and code match the build by hash.
+
+## 16 Dec 2026: daily contract with a challenge link (PLAN, waiting for the OK)
+
+One contract a day, the same for everyone, and a link that lets a friend play it against your score. No server, no accounts.
+
+What is there already: `core/run.js` draws weather, wind, dogs, patrols, alarms, air war and side jobs from one seed. Missing: a seed from the date or a link, equal terms, a score, a share button.
+
+**Rules**
+- The date (UTC) gives the mission (all nine, no repeat two days running), the seed, and one bonus condition from `challenges.js` that fits that mission.
+- Equal terms: a fixed loadout drawn for the day, difficulty "normal", the season from the seed, no learnt perks, no garrison orders from your habits. Your own settings and loadout come back afterwards.
+- Open to everyone, also a mission the campaign still has locked: a friend with a link plays at once.
+- It never touches the campaign: no mission unlocked, no habits noted. Weapon parts you find are kept.
+- Guards still act with some chance (`Math.random` in guards.js), so it is the same contract, not an identical replay. The text says "same mission, weather, kit and side jobs".
+- Checkpoints work; manual and quick saves are off. Going back to a checkpoint costs points.
+
+**Score** (one pure function): 10,000 to start; minus for time over par, alarms, times spotted, bodies found, checkpoint reloads; plus for optional objectives, side jobs, the longest kill and the day's bonus. Shown as a short table on the end screen, so you see what cost you.
+
+**Link**: `?contract=<date>&beat=<score>`. The score in it is only a claim (anyone can edit a URL): shown as "Score to beat", never as a ranking. No name or other personal data in it.
+
+**Steps**
+- [x] `src/core/contract.js` (pure): date → contract, read and write the link, score. Unit tests: same date gives the same contract, bad links are ignored, score limits.
+- [x] `run.js`, `campaign.js`, `main.js`: start in a contract (seed, mission, loadout, difficulty, season, perks, orders); leave it cleanly.
+- [x] `saves.js`: the contract goes in the save, so a checkpoint loads back into it.
+- [x] Menu, Mission tab: a card above the campaign with today's mission, conditions, kit, bonus, your best today and days in a row.
+- [x] End screen: score table, "Score to beat" result, Copy link, Try again. Works on the pad.
+- [x] Page title, text and picture for link previews (index.html has none).
+- [x] Check in the browser: a contract run start to end, a link in a clean profile, a checkpoint reload, the campaign and profile unchanged afterwards. Then commit, push, deploy.
+
+Left out: leaderboards (they need a server and cheat checks), links for past days beyond replaying them, sharing a run of your own.
+
+**Done 16 Dec 2026.** Checked in the browser on a production build: a link on a clean profile with the
+mission still locked; the same weather, wind, side jobs, dogs and guard count for two different
+profiles; settings on easy and winter didn't leak in and came back; manual and quick saves refused;
+a checkpoint loaded back into the contract and cost 500; the campaign, loadout and habits untouched;
+leaving from the pad asks first. The bonuses take turns by day (drawn at random, "ghost" came up five
+days in ten). Contract checkpoints have their own slot, so they never write over the campaign's.
+The missions' ends were triggered from the console: nobody has played a contract through by hand yet,
+so the score's weights are a first guess.

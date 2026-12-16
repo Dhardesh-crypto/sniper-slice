@@ -21,4 +21,7 @@ export const DIFFICULTY = {
   },
 };
 
-export const level = (settings, part) => DIFFICULTY[part][settings?.[part]] ?? DIFFICULTY[part].normal;
+// A daily contract is played on normal, whatever your settings say (core/contract.js).
+let equal = false;
+export const equalTerms = (on) => { equal = on; };
+export const level = (settings, part) => (!equal && DIFFICULTY[part][settings?.[part]]) || DIFFICULTY[part].normal;

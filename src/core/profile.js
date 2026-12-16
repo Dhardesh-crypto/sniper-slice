@@ -3,6 +3,7 @@
 // up is yours from that moment, whether you finish the mission, restart it or die.
 import { CATALOG, PARTS, STARTING_WEAPONS } from '../weapons/defs.js';
 import { usePerks } from './perks.js';
+import { dayBefore } from './contract.js';
 
 // Mastery: kills with one weapon at which it earns you a part for its kind (rifle or pistol) that
 // you haven't found yet. Use a weapon and it gets better, without a toolbox.
@@ -20,6 +21,11 @@ function fresh() {
   };
 }
 
+// A daily contract (core/contract.js) is played with its own kit and without what you've learnt. Set
+// before the first Profile is made; what you find is still yours, and your own loadout isn't touched.
+let terms = null;   // { loadout }
+export const setTerms = (t) => { terms = t; };
+
 export class Profile {
   constructor() {
     this.data = fresh();
@@ -27,7 +33,7 @@ export class Profile {
       const d = JSON.parse(localStorage.getItem(KEY) || 'null');
       if (d?.version === VERSION) this.data = { ...fresh(), ...d, weapons: { ...fresh().weapons, ...d.weapons } };
     } catch { /* storage blocked or corrupt: start fresh */ }
-    usePerks(this.data.perks);
+    usePerks(terms ? {} : this.data.perks);
   }
 
   save() {
@@ -65,11 +71,11 @@ export class Profile {
 
   weaponsFor(slot) { return Object.values(CATALOG).filter(w => w.slot === slot); }
 
-  fitOf(weaponId) { return { ...(this.data.loadout.fit[weaponId] ?? {}) }; }
+  fitOf(weaponId) { return { ...(this.loadout.fit[weaponId] ?? {}) }; }
 
-  setWeapon(slot, id) { if (this.ownsWeapon(id)) { this.data.loadout[slot] = id; this.save(); } }
+  setWeapon(slot, id) { if (this.ownsWeapon(id)) { this.loadout[slot] = id; this.save(); } }
   setPart(weaponId, slot, partId) {
-    (this.data.loadout.fit[weaponId] ??= {})[slot] = partId;
+    (this.loadout.fit[weaponId] ??= {})[slot] = partId;
     this.save();
   }
 
@@ -110,7 +116,8 @@ export class Profile {
   addPerk(id) {
     if (this.hasPerk(id)) return false;
     (this.data.perks ??= {})[id] = true;
-    usePerks(this.data.perks); this.save();
+    if (!terms) usePerks(this.data.perks);
+    this.save();
     return true;
   }
 
@@ -131,5 +138,18 @@ export class Profile {
     return earned;
   }
 
-  get loadout() { return this.data.loadout; }
+  // Daily contracts done: your best for each of the last days, and how many days in a row.
+  contractBest(day) { return this.data.contracts?.best?.[day] ?? null; }
+  contractRun(today) { const r = this.data.contracts?.run; return r && (r.last === today || r.last === dayBefore(today)) ? r.n : 0; }
+  // Returns { was, best, run } (was: your best before this one, or null).
+  addContract(day, score, onDay) {
+    const c = this.data.contracts ??= { best: {}, run: null }, was = c.best[day] ?? null;
+    c.best[day] = Math.max(was ?? 0, score);
+    for (const old of Object.keys(c.best).sort().slice(0, -30)) if (old !== day) delete c.best[old];
+    if (onDay && (!c.run || c.run.last < day)) c.run = { last: day, n: c.run?.last === dayBefore(day) ? c.run.n + 1 : 1 };
+    this.save();
+    return { was, best: c.best[day], run: c.run?.last === day ? c.run.n : 0 };
+  }
+
+  get loadout() { return terms?.loadout ?? this.data.loadout; }
 }

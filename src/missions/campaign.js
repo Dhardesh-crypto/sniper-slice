@@ -23,11 +23,22 @@ export const CAMPAIGN = [
 
 export const missionById = (id) => CAMPAIGN.find(m => m.id === id) ?? CAMPAIGN[0];
 
+// The daily contract this tab is in (core/contract.js): { day, beat, onDay }, or null. The campaign's
+// own mission stays noted beside it, to come back to. (Returns false when storage is blocked.)
+const CONTRACT = 'sniper-slice.contract';
+export function contractNote() {
+  try { return JSON.parse(sessionStorage.getItem(CONTRACT) || 'null'); } catch { return null; }
+}
+export function noteContract(note) {
+  try { if (note) sessionStorage.setItem(CONTRACT, JSON.stringify(note)); else sessionStorage.removeItem(CONTRACT); return true; } catch { return false; }
+}
+
 // Which mission this page is running (chosen in the menu; the page reloads to switch).
 export function currentMissionId() {
   try { return sessionStorage.getItem('sniper-slice.mission') ?? 'vineyard'; } catch { return 'vineyard'; }
 }
 export function chooseMission(id) {
+  noteContract(null);
   try { sessionStorage.setItem('sniper-slice.mission', id); } catch { /* storage blocked */ }
   location.reload();
 }

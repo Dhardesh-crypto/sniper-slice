@@ -4,6 +4,14 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Sniper Slice</title>
+  <meta name="description" content="A stealth sniper game in your browser: Italy, 1944. A new contract every day, the same for everyone." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Sniper Slice: can you beat this contract?" />
+  <meta property="og:description" content="A stealth sniper game in your browser: Italy, 1944. The same mission, weather and kit for everyone. Nothing to install." />
+  <meta property="og:image" content="https://sniper-slice.netlify.app/share.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="/src/style.css" />
 </head>
@@ -45,7 +53,7 @@
   <div id="hurt"></div>
   <div id="bench"><div class="panel"><h1>WORKBENCH</h1><p class="sub">Swap weapons and fit the parts you've found</p>
     <div id="loadout-bench"></div><div class="buttons"><button id="bench-close">Back to the mission</button></div></div></div>
-  <div id="end"><div class="panel"><h2>MISSION COMPLETE</h2><div id="rating"></div><table id="end-stats"></table><div id="report"></div><div class="end-buttons"><button id="next">Next mission</button><button id="again" class="ghost">Play again</button></div></div></div>
+  <div id="end"><div class="panel"><h2>MISSION COMPLETE</h2><div id="rating"></div><table id="end-stats"></table><div id="report"></div><input id="copy-link" readonly hidden aria-label="Challenge link"><div class="end-buttons"><button id="copy" hidden>Copy challenge</button><button id="next">Next mission</button><button id="again" class="ghost">Play again</button></div></div></div>
   <div id="dispatch"><div class="paper"><p class="date"></p><h2></h2><p class="from"></p><p class="body"></p><p class="go" data-pad="Press {OK} to begin">Click or Space to begin</p></div></div>
   <div id="death"><h2>KILLED IN ACTION</h2><p data-pad="Press {OK} to restart the mission">Click to restart the mission</p></div>
   <canvas id="mapview"></canvas>
@@ -70,6 +78,7 @@
         <button role="tab" data-tab="controls">Controls</button>
       </div>
       <div class="tab" data-tab="mission">
+        <div id="contract"></div>
         <div id="campaign"></div>
         <div id="approaches"></div>
         <div id="briefing">

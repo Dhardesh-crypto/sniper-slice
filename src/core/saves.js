@@ -5,11 +5,12 @@
 // same compound, then every soldier, body, wreck, trap, objective and timer put back.
 import * as THREE from 'three';
 import { bodyPose } from '../world/ragdoll.js';
+import { noteContract } from '../missions/campaign.js';
 
 const PREFIX = 'sniper-slice.save.';
 const PENDING = 'sniper-slice.pendingLoad';
 export const VERSION = 1;
-export const SLOTS = ['1', '2', '3', 'auto', 'quick'];
+export const SLOTS = ['1', '2', '3', 'auto', 'quick', 'contract'];   // (contract: a contract's own checkpoint, so it never writes over the campaign's)
 // A slot's save, or null if it's missing, unreadable or from another version. (Also read by
 // run.js before the world exists, for the seed of a save that's about to load.)
 export function readSlot(slot) {
@@ -32,8 +33,9 @@ export class Saves {
     const { player, mission } = this.g;
     if (player.dead) return 'You are dead';
     if (mission.done) return 'The mission is over';
+    if (this.g.contract && slot !== 'contract') return 'A contract keeps its checkpoints only';
     if (player.climb || player.locked || player.carrying) return 'Not while climbing, dragging or in a takedown';
-    if (slot !== 'quick' && slot !== 'auto' && this.inCombat()) return 'Not while guards are fighting you';
+    if (slot !== 'quick' && slot !== 'auto' && slot !== 'contract' && this.inCombat()) return 'Not while guards are fighting you';
     return null;
   }
 
@@ -58,11 +60,17 @@ export class Saves {
   load(slot) {
     const data = this.read(slot);
     if (!data) return false;
+    // Going back to a contract's checkpoint is counted, in the checkpoint itself (core/contract.js).
+    if (data.contract && data.mission?.stats) {
+      data.mission.stats.reloads = (data.mission.stats.reloads ?? 0) + 1;
+      try { localStorage.setItem(PREFIX + slot, JSON.stringify(data)); } catch { /* storage full: not counted */ }
+    }
     try {
       sessionStorage.setItem(PENDING, slot);
+      noteContract(data.contract ?? null);
       // The page rebuilds that mission's map. (Saves from one build stored the id as `mission`,
       // overwriting the objectives: those still load, without their objective progress.)
-      sessionStorage.setItem('sniper-slice.mission', data.missionId ?? (typeof data.mission === 'string' ? data.mission : 'vineyard'));
+      if (!data.contract) sessionStorage.setItem('sniper-slice.mission', data.missionId ?? (typeof data.mission === 'string' ? data.mission : 'vineyard'));
     } catch { return false; }
     location.reload();
     return true;
@@ -139,6 +147,7 @@ export class Saves {
       disguise: this.g.disguise?.snapshot() ?? null,
       dogs: this.g.dogs?.snapshot() ?? [],
       missionId: this.g.missionId ?? 'vineyard',
+      contract: this.g.contract ?? null,   // { day, beat, onDay }
       waypoint: mapView.waypoint ? { x: mapView.waypoint.x, z: mapView.waypoint.z } : null,
     };
   }
