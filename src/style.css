@@ -62,10 +62,10 @@ canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block;
 h1 { margin: 0; font-weight: 300; letter-spacing: 0.4em; font-size: 30px; }
 .sub { margin: 4px 0 20px; color: var(--dim); font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; }
 h2 { font-size: 12px; letter-spacing: 0.25em; color: var(--dim); font-weight: 500; margin: 0 0 12px; }
-#play, #restart, #again, #next, #copy, #save-btn, #load-btn { font: inherit; font-size: 15px; letter-spacing: 0.25em; text-transform: uppercase; color: #111; background: var(--ink); border: 0; padding: 12px 26px; cursor: pointer; margin-bottom: 18px; }
-#save-btn, #load-btn, #restart { font-size: 12px; padding: 12px 18px; }
+#play, #restart, #again, #next, #copy, #save-btn, #load-btn, #demo-btn { font: inherit; font-size: 15px; letter-spacing: 0.25em; text-transform: uppercase; color: #111; background: var(--ink); border: 0; padding: 12px 26px; cursor: pointer; margin-bottom: 18px; }
+#save-btn, #load-btn, #restart, #demo-btn { font-size: 12px; padding: 12px 18px; }
 #play:hover, #again:hover, #next:hover, #copy:hover { background: #fff; }
-#restart.ghost, #save-btn.ghost, #load-btn.ghost { background: transparent; color: var(--ink); border: 1px solid rgba(242, 237, 225, 0.4); }
+#restart.ghost, #save-btn.ghost, #load-btn.ghost, #demo-btn.ghost { background: transparent; color: var(--ink); border: 1px solid rgba(242, 237, 225, 0.4); }
 #again, #next, #copy { margin-bottom: 0; }
 #again.ghost, #next.ghost { background: transparent; color: var(--ink); border: 1px solid rgba(242, 237, 225, 0.4); font-size: 12px; padding: 12px 18px; }
 #again.ghost:hover, #next.ghost:hover { background: rgba(242, 237, 225, 0.12); }
@@ -179,6 +179,20 @@ body.killcam #objectives { display: none; }
 .buttons { display: flex; gap: 10px; }
 #restart, #save-btn { display: none; }
 body.started #restart, body.started #save-btn { display: inline-block; }
+body.started #demo-btn { display: none; }
+#demo-btn.ghost:hover { background: rgba(242, 237, 225, 0.12); }
+#demo-btn:disabled { opacity: .45; cursor: default; }
+/* Watch demo (ui/demo.js): the label over the picture the whole time, and the card at its end. */
+#demo-label { position: fixed; left: 50%; top: 2.2vh; transform: translateX(-50%); z-index: 60; pointer-events: none;
+  display: flex; gap: 14px; align-items: baseline; padding: 7px 16px; background: rgba(8, 10, 8, 0.66); color: var(--ink, #f1ead6);
+  font-size: 13px; letter-spacing: .06em; border: 1px solid rgba(255, 207, 106, 0.45); border-radius: 3px; white-space: nowrap; }
+#demo-label b { color: #ffcf6a; letter-spacing: .2em; }
+#demo-label .k { opacity: .7; font-size: 12px; }
+#demo-end { position: fixed; inset: 0; z-index: 61; display: grid; place-content: center; text-align: center; background: rgba(8, 10, 8, 0.82); color: var(--ink, #f1ead6); }
+#demo-end h2 { font-size: 34px; letter-spacing: .14em; margin: 0 0 12px; color: #ffcf6a; }
+#demo-end p { max-width: 440px; margin: 0 auto 10px; line-height: 1.5; }
+#demo-end .k { opacity: .65; font-size: 13px; }
+@media (max-width: 640px) { #demo-label span:not(.k) { display: none; } }
 #load-btn.none { display: none; }
 #end { position: fixed; inset: 0; display: none; place-content: center; background: rgba(8, 10, 8, 0.72); color: var(--ink); z-index: 20; }
 #end.on { display: grid; }

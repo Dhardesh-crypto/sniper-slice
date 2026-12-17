@@ -80,6 +80,7 @@ import { PERKS, perkOf } from './core/perks.js';
 import { placePhones, PHONE_DELAY } from './mission/zones.js';
 import { duskOf } from './world/conditions.js';
 import { Flyover, flyoverCaptions } from './ui/flyover.js';
+import { Demo } from './ui/demo.js';
 import { HEAVY_AMMO, CATALOG } from './weapons/defs.js';
 import { horizonReady } from './world/horizon.js';
 import { LoadoutUI } from './ui/loadout.js';
@@ -123,6 +124,7 @@ camera.rotation.order = 'YXZ';
 // model when you find it or open the workbench, most sounds a moment after the first click.
 const playBtn = document.getElementById('play');
 playBtn.disabled = true;                          // (enabled when the loop starts, at the end of this file)
+document.getElementById('demo-btn').disabled = true;   // (the same)
 playBtn.textContent = 'Loading…';
 
 // The mission being played: its module brings the map, the site, the objectives and the intel.
@@ -677,7 +679,7 @@ input.onLockChange = (locked) => {
     takeStart();        // the way in chosen in the Mission tab
     renderApproaches();
     loadLater();        // what the mission didn't need to start (the end of this file)
-    const train = () => { if (!contract && chosenStart() === 'start') tutorial.begin(); };   // the first mission's training, the first time (mission/tutorial.js): on the start hill only
+    const train = () => { if (demo.on) return demo.afterFly(); if (!contract && chosenStart() === 'start') tutorial.begin(); };   // the first mission's training, the first time (mission/tutorial.js): on the start hill only
     if (!loadedSlot && !new URLSearchParams(location.search).has('nofly')) startFlyover(train); else train();
   }
   // Pause while the menu is up (not for the map, which pauses on its own).
@@ -746,6 +748,15 @@ function startFlyover(then) {
   flyover.begin({ from: a.at, to: c, captions: flyoverCaptions({ title: mission.title, side: a.side, target: mission.officer?.name }),
     onEnd: () => { hide(''); for (const s of shown) s.root.visible = true; input.consume(); then?.(); } });
 }
+// Watch demo (ui/demo.js): the game playing itself, labelled as such, before you start; nothing of it
+// is kept. Offered only before the mission starts and not on a loaded game (its reload would lose it).
+const demo = new Demo({ THREE, world, player, arsenal, input, mission, killCam, settings, audio });
+document.getElementById('demo-btn').addEventListener('click', () => {
+  audio.start();
+  audio.startMusic(M.map.music ?? missionId);
+  flyover.el.lastElementChild.style.visibility = 'hidden';   // (its "any key · skip": in the demo a key ends it, as its own label says)
+  demo.start(() => { input.setDevice('pad'); input.lock(); input.setDevice('kb'); });
+});
 // Evening falls during a mission that says so (its def's `evening: { at: seconds }`), on a run
 // that began in its briefed daylight: the day is for looking (they see you from further off, but
 // you see everything), the dusk for the shot (they see a quarter less far; the searchlights and
@@ -927,6 +938,7 @@ function step(realDt, draw = true) {
   // prompts drawn last frame (a takedown names {F}, something to use {E}).
   input.poll(realDt, { aiming: arsenal.aiming, melee: padOffer.f, use: padOffer.e, weapon: arsenal.current, heavy: !!arsenal.loadout?.heavy });
   dev?.preStep(realDt);   // (the dev panel's free camera takes the mouse and the moving keys)
+  demo.frame(realDt);     // (Watch demo: the script's presses for this frame)
 
   if (input.wasPressed('KeyM') && !killCam.active && (input.locked || mapView.open)) {
     input.pressed.delete('KeyM');
@@ -1092,6 +1104,7 @@ try {
   }
 } catch { /* storage blocked */ }
 if (loadedSlot) {
+  document.getElementById('demo-btn').hidden = true;
   document.querySelector('#menu .sub').textContent = `Loaded: ${SLOT_NAMES[loadedSlot]}`;
   hud.message('GAME LOADED', '');
 }
@@ -1131,6 +1144,7 @@ renderer.setAnimationLoop(frame);
 playBtn.dataset.kb = started ? 'Resume' : 'Click to play';   // (and its pad wording: ui/glyphs.js)
 refreshStatic();
 playBtn.disabled = false;
+document.getElementById('demo-btn').disabled = false;
 
 // ---- just in time: what the mission doesn't need to start ----
 // After the first Play, in idle moments, one at a time: the X-ray anatomy (the kill cam draws
@@ -1154,7 +1168,7 @@ async function loadLater() {
 window.game = { audio, thoughts, seashore, footprints, flags, airwar, disguise, driving,
   beltGrenades, assets, rockets, interactions, turretCrews, guns, dogs, patrol, searchlights, flashlights, birds,
   counterfire, clues, alarms, orders,
-  flyover, conditions, activeMap, nightfall, storm,
+  flyover, demo, conditions, activeMap, nightfall, storm,
   THREE, world, player, arsenal, avatar, rig, camera, settings, hud, renderer, input, killCam, post, mapView, search, setMap, carry, masking, stealth, ai, mission, hotspots, takedown, scaleResolution, explosions, tank, items, saves, profile, pickups, applyLoadout, openBench, closeBench, tutorial, padNav,
   get timeScale() { return timeScale; },
   pause(v = true) { paused = v; },
