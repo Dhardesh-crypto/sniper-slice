@@ -1883,3 +1883,11 @@ leaving from the pad asks first. The bonuses take turns by day (drawn at random,
 days in ten). Contract checkpoints have their own slot, so they never write over the campaign's.
 The missions' ends were triggered from the console: nobody has played a contract through by hand yet,
 so the score's weights are a first guess.
+
+## The horse and the cows from AnimaJS (19 Dec 2026)
+
+- [x] Tried beside ours in the vineyard, then made the only ones: `src/world/animajs.js`, `src/vendor/animajs` (MIT), notice in `public/models/CREDITS-animajs.txt`.
+- [x] Ours bowed the head back under the neck when grazing and trotted stiff-legged at a gallop's speed. Planted hooves now slide under 0.1 mm a frame on average; frame time the same within noise.
+- [x] Checked in the vineyard, the town, the railway and flak (`tools/herd-shots.js`, smoke test).
+- [ ] The goat (and probably the deer) still has the same grazing fault: horns on the grass, muzzle to the chest. `buildRig` in `animals.js`.
+- [ ] They still fall over stiffly when killed, and every cow has the same coat.

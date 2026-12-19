@@ -99,7 +99,7 @@ export const PROPS = {
   desk: { file: 'prop_desk', turn: 0 }, mapTable: { file: 'prop_map_table', turn: 0 }, radioSet: { file: 'prop_radio_set', turn: 0 },
   bunk: { file: 'prop_bunk', turn: 0 }, locker: { file: 'prop_locker', turn: 0 }, stove: { file: 'prop_stove', turn: 0 },
   filingCabinet: { file: 'prop_filing_cabinet', turn: 0 }, tableSet: { file: 'prop_table_set', turn: 0 }, horseCart: { file: 'prop_horse_cart', turn: 1 },
-  cow: { file: 'animal_cow', turn: 1 }, horse: { file: 'animal_horse', turn: 3 }, goat: { file: 'animal_goat', turn: 1 }, deer: { file: 'animal_deer', turn: 1 },
+  goat: { file: 'animal_goat', turn: 1 }, deer: { file: 'animal_deer', turn: 1 },
   dog: { file: 'animal_dog', turn: 0 },   // (a German shepherd: Higgsfield picture → Tripo H3.1, rigged and animated by tools/blender/dog_rig.py; world/dog.js)
 };
 

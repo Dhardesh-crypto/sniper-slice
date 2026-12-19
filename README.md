@@ -127,3 +127,6 @@ weak spots · `src/weapons` ballistics and the rifle · `src/player` movement, c
 
 Characters and the rifle were generated with Higgsfield (Meshy); `npm run models` prepares them
 from the raw downloads in `models-src/` (not in the repository) into `public/models/`.
+
+The horse and the cows, and how they move, are from [AnimaJS](https://github.com/maxliebscher/animaJS)
+by Max Liebscher (MIT: `src/vendor/animajs/LICENSE`, `public/models/CREDITS-animajs.txt`).

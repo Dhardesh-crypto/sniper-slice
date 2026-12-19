@@ -1,11 +1,13 @@
 // Animals about the farms and hills: cows and a horse in the vineyard, goats on the coast, deer in
 // the forest. Each wanders slowly round its patch, stops to graze (head down, a step now and then),
 // and bolts away at a run from a loud noise nearby (a shot, a blast) or from you walking up close.
-// The models are single rigid meshes, so each kind is skinned here once, from its own shape: a hip
+// The horse and the cows come rigged, with their own gaits (animajs.js). The goat's and the deer's
+// models are single rigid meshes, so each is skinned here once, from its own shape: a hip
 // and a knee bone per leg, a neck and a tail, and the legs walk a real gait in step with the ground.
 import * as THREE from 'three';
 import { propModel } from './props.js';
 import { heightAt } from './terrain.js';
+import * as anima from './animajs.js';
 
 const SPECS = {
   cow: { size: { x: 2.4 }, walk: 0.9, run: 4.5, shy: 6 },
@@ -18,8 +20,6 @@ const SPECS = {
 // height above which everything is head, horns and antlers; `withers`: how far up from the belly
 // to the back the neck bows from (lower for a long neck). `run`: its gait when it bolts.
 const RIGS = {
-  cow: { belly: 0.36, run: 'trot' },
-  horse: { belly: 0.42, withers: 0.15, run: 'gallop' },
   goat: { belly: 0.32, crown: 0.84, run: 'gallop' },
   deer: { belly: 0.32, crown: 0.66, run: 'gallop' },
 };
@@ -34,7 +34,7 @@ const GAITS = {
   gallop: { stride: 3.6, duty: 0.25, knee: 0.85, phase: [0.42, 0.55, 0, 0.12] },
 };
 
-const herd = [];
+export const herd = [];
 const rigs = {};   // kind → its skinned geometry and bone layout, shared by the whole herd
 
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -152,22 +152,28 @@ export function addAnimals(scene, kind, x, z, radius, count = 1) {
 // One animal, skinned and standing at (x, z), not yet in the herd.
 function makeAnimal(scene, kind, x, z, i = 0) {
   const spec = SPECS[kind];
-  const model = propModel(kind, spec.size, { own: true });
-  if (!model) return null;
+  const own = anima.has(kind);               // (a cow or a horse: its own rig, animajs.js)
+  const model = own ? null : propModel(kind, spec.size, { own: true });
+  if (!model && !own) return null;
   const body = new THREE.Group();            // bobs and pitches inside the root, which walks
-  body.add(model);
-  model.rotation.y = Math.PI / 2;           // (props lie nose toward −x; the root walks toward +z)
-  const { rig, bones } = skin(kind, model, body);
+  let rig, bones;
+  if (model) {
+    body.add(model);
+    model.rotation.y = Math.PI / 2;         // (props lie nose toward −x; the root walks toward +z)
+    ({ rig, bones } = skin(kind, model, body));
+  }
   const root = new THREE.Group();
   root.add(body);
   root.position.set(x, heightAt(x, z), z);
   root.rotation.y = Math.random() * Math.PI * 2;
   scene.add(root);
-  return {
+  const a = {
     kind, spec, root, body, rig, bones, goal: null, state: 'graze',
     phase: Math.random() * 10, v: 0, cycle: Math.random(),
     shuffle: 0, idle: 3 + Math.random() * 20, look: 3 + Math.random() * 8, swish: Math.random() * 6, rest: 2 + (i % 2),
   };
+  if (own) { anima.dress(a); a.anima.pose(0); }
+  return a;
 }
 
 // A herd bolting because you walked up to it (not a noise the guards hear for themselves): main.js
@@ -234,7 +240,7 @@ export function tickAnimals(dt, player) {
     p.x += Math.sin(a.root.rotation.y) * a.v * dt;
     p.z += Math.cos(a.root.rotation.y) * a.v * dt;
     p.y = heightAt(p.x, p.z);
-    pose(a, dt);
+    if (a.anima) a.anima.pose(dt); else pose(a, dt);
   }
 }
 

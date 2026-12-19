@@ -16,9 +16,9 @@ function plain(a) {
   return new THREE.BufferAttribute(out, n);
 }
 
-function floatAttributes(scene) {
+function floatAttributes(scenes) {
   const done = new Set();
-  scene.traverse(o => {
+  for (const scene of scenes) scene.traverse(o => {
     const g = o.geometry;
     if (!g || done.has(g)) return;
     done.add(g);
@@ -31,6 +31,6 @@ let loader;
 export async function loadGLB(url) {
   if (!loader) loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const gltf = await loader.loadAsync(url);
-  floatAttributes(gltf.scene);
+  floatAttributes(gltf.scenes);
   return gltf;
 }

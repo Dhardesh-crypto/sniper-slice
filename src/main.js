@@ -61,7 +61,8 @@ import { initExhaust, tickExhaust } from './world/exhaust.js';
 import { initGroundMarks, tickGroundMarks } from './world/groundmarks.js';
 import { Weather } from './world/weather.js';
 import { Storm } from './world/storm.js';
-import { addAnimals, startle, tickAnimals, herdEvents } from './world/animals.js';
+import { addAnimals, startle, tickAnimals, herdEvents, herd } from './world/animals.js';
+import { loadAnimaJs, updateAnimaLods } from './world/animajs.js';
 import { activeMap } from './world/terrain.js';
 import { Items } from './player/items.js';
 import { Saves, readSlot, pendingSlot } from './core/saves.js';
@@ -113,7 +114,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.85;
 
 const scene = new THREE.Scene();
-scene.onBeforeRender = (r, s, cam) => updateLods(cam);   // (every camera that draws the world)
+scene.onBeforeRender = (r, s, cam) => { updateLods(cam); updateAnimaLods(cam); };   // (every camera that draws the world)
 const settings = loadSettings();
 const camera = new THREE.PerspectiveCamera(settings.fov, innerWidth / innerHeight, 0.05, 3000);
 camera.rotation.order = 'YXZ';
@@ -158,7 +159,7 @@ const M = (await MISSION_MODULES[missionId]()).default;
     ...(M.map?.animals ?? []).map(a => a[0]), ...(M.props ?? [])];
   // One bar for both: the models are most of the bytes either way.
   const part = [0, 0], show = () => { playBtn.textContent = `Loading ${Math.round((part[0] * 0.5 + part[1] * 0.5) * 100)}%`; };
-  await Promise.all([loadAssets((f) => { part[0] = f; show(); }, models), loadProps(props, (f) => { part[1] = f; show(); })]);
+  await Promise.all([loadAssets((f) => { part[0] = f; show(); }, models), loadProps(props, (f) => { part[1] = f; show(); }), loadAnimaJs((M.map?.animals ?? []).map(a => a[0]))]);
   playBtn.textContent = 'Building the map…';
 }
 M.map.id ??= missionId;                          // (its far country: textures/horizon_<id>.webp)
@@ -1165,7 +1166,7 @@ async function loadLater() {
 }
 
 // Debug handle for automated play-testing from the console.
-window.game = { audio, thoughts, seashore, footprints, flags, airwar, disguise, driving,
+window.game = { herd, startle, audio, thoughts, seashore, footprints, flags, airwar, disguise, driving,
   beltGrenades, assets, rockets, interactions, turretCrews, guns, dogs, patrol, searchlights, flashlights, birds,
   counterfire, clues, alarms, orders,
   flyover, demo, conditions, activeMap, nightfall, storm,

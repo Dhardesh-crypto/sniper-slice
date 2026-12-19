@@ -1,0 +1,28 @@
+The horse and the cows (animajs_horse.glb, animajs_cow.glb) and the code that moves them are from
+AnimaJS by Max Liebscher, https://github.com/maxliebscher/animaJS (commit 0b60c60), under the MIT
+license below. The models began as Tripo Studio generations, which the author reduced, posed and
+skinned; here their textures are WebP and their geometry is compressed.
+Motion sources named by the author: Byström et al. 2018 and 2023, Tijssen et al. 2021 (CC BY 4.0);
+the full list is in src/vendor/animajs/THIRD_PARTY.md in the game's repository.
+
+MIT License
+
+Copyright (c) 2026 maxliebscher
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
