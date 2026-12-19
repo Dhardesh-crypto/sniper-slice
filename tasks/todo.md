@@ -1889,5 +1889,5 @@ so the score's weights are a first guess.
 - [x] Tried beside ours in the vineyard, then made the only ones: `src/world/animajs.js`, `src/vendor/animajs` (MIT), notice in `public/models/CREDITS-animajs.txt`.
 - [x] Ours bowed the head back under the neck when grazing and trotted stiff-legged at a gallop's speed. Planted hooves now slide under 0.1 mm a frame on average; frame time the same within noise.
 - [x] Checked in the vineyard, the town, the railway and flak (`tools/herd-shots.js`, smoke test).
-- [ ] The goat (and probably the deer) still has the same grazing fault: horns on the grass, muzzle to the chest. `buildRig` in `animals.js`.
+- [x] The goat and the deer had the same grazing fault: horns on the grass, muzzle to the chest. Neck rooted lower and bowing at two joints, the skull hinged at the poll and turned back, the lips on the ground on slopes too (`buildRig` in `animals.js`; 24 spots each in the town, the coast and the forest: 2 cm under to 8 cm over).
 - [ ] They still fall over stiffly when killed, and every cow has the same coat.

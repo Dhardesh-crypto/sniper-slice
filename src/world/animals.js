@@ -3,7 +3,7 @@
 // and bolts away at a run from a loud noise nearby (a shot, a blast) or from you walking up close.
 // The horse and the cows come rigged, with their own gaits (animajs.js). The goat's and the deer's
 // models are single rigid meshes, so each is skinned here once, from its own shape: a hip
-// and a knee bone per leg, a neck and a tail, and the legs walk a real gait in step with the ground.
+// and a knee bone per leg, a neck of two joints, a head and a tail, and the legs walk a real gait in step with the ground.
 import * as THREE from 'three';
 import { propModel } from './props.js';
 import { heightAt } from './terrain.js';
@@ -17,12 +17,17 @@ const SPECS = {
 };
 
 // The rig, as fractions of the animal's height: where the legs part from the belly; `crown`: the
-// height above which everything is head, horns and antlers; `withers`: how far up from the belly
-// to the back the neck bows from (lower for a long neck). `run`: its gait when it bolts.
+// height above which everything is head, horns and antlers. `run`: its gait when it bolts.
+// The neck, measured on the model at its size above, [forward, up] in m: its root in the shoulder,
+// the poll (where the skull hinges on it) and the corner of the jaw; `withers`: from where to where
+// the back gives way to it; `root`: the same along the neck, from its root; `hinge`: half the width
+// of the bend between neck and skull. Grazing, the
+// first joint takes `share` of the bow, and the neck reaches out by `reach` of its length.
 const RIGS = {
-  goat: { belly: 0.32, crown: 0.84, run: 'gallop' },
-  deer: { belly: 0.32, crown: 0.66, run: 'gallop' },
+  goat: { belly: 0.32, crown: 0.84, run: 'gallop', neck: [0.20, 0.62], poll: [0.46, 0.98], jaw: [0.45, 0.78], withers: [-0.02, 0.36], root: [-0.22, 0.22], hinge: 0.05, share: 0.62, reach: 0.15 },
+  deer: { belly: 0.32, crown: 0.66, run: 'gallop', neck: [0.32, 1.02], poll: [0.68, 1.66], jaw: [0.74, 1.42], withers: [-0.02, 0.5], root: [-0.28, 0.31], hinge: 0.06, share: 0.66, reach: 0.2 },
 };
+const GRAZING = 1.26;   // how far below level the face points with the muzzle in the grass (72°)
 
 // Gaits: stride (one full cycle) in leg lengths, the share of it each hoof is on the ground, how far
 // the knees fold in the swing, and when each leg (LF, RF, LH, RH) puts its hoof down in the cycle.
@@ -61,12 +66,14 @@ function buildRig(kind, mesh, toRoot) {
   });
   const foreZ = (legs[0].z + legs[1].z) / 2;
   const hip = belly + 0.1 * H, knee = [0.45, 0.45, 0.38, 0.38].map(f => lo.y + f * (belly - lo.y));
-  // The neck bows from the shoulder and the head from half way to the muzzle, so it reaches the grass.
+  // The neck bows at its root and half way up, and the skull hinges at the poll.
   let nose = 0;
   for (let i = 1; i < n; i++) if (P[i * 3 + 2] > P[nose * 3 + 2]) nose = i;
   const muzzle = new THREE.Vector3().fromArray(P, nose * 3);
-  const neck = new THREE.Vector3(midX, belly + (R.withers ?? 0.35) * (hi.y - belly), foreZ);
-  const head = neck.clone().lerp(muzzle, 0.6).setX(midX);
+  const at = ([z, y]) => new THREE.Vector3(midX, lo.y + y, z);
+  const neck = at(R.neck), head = at(R.poll), jaw = at(R.jaw), mid = neck.clone().lerp(head, 0.5);
+  const long = neck.distanceTo(head), along = head.clone().sub(neck).divideScalar(long);
+  const skull = new THREE.Vector3(0, jaw.z - head.z, head.y - jaw.y).normalize();   // forward, square to the line from poll to jaw
   let tailTop = lo.y;
   for (let i = 0; i < n; i++) if (P[i * 3 + 2] < lo.z + 0.06 * L) tailTop = Math.max(tailTop, P[i * 3 + 1]);
   const tail = new THREE.Vector3(midX, tailTop - 0.04 * H, lo.z + 0.03 * L);
@@ -77,7 +84,7 @@ function buildRig(kind, mesh, toRoot) {
   for (let i = 0; i < n; i++) if (Math.abs(P[i * 3] - midX) > 2 * band) rump[slice(P[i * 3 + 1])] = Math.min(rump[slice(P[i * 3 + 1])], P[i * 3 + 2]);
   for (let k = 0; k < 24; k++) if (rump[k] === Infinity) rump[k] = lo.z - L;   // (no haunch at this height: no tail either)
 
-  // Bones: 0 the body, 1–4 the hips, 5–8 the knees, 9 the neck, 10 the tail, 11 the head.
+  // Bones: 0 the body, 1–4 the hips, 5–8 the knees, 9 the neck's root, 10 the tail, 11 the head, 12 the neck half way up.
   const skinIndex = new Uint16Array(n * 4), skinWeight = new Float32Array(n * 4);
   for (let i = 0; i < n; i++) {
     const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], l = legOf(x, z);
@@ -86,12 +93,14 @@ function buildRig(kind, mesh, toRoot) {
     const wl = (1 - smooth(belly - 0.04 * H, hip - 0.02 * H, y))
       * Math.max(1 - smooth(belly - 0.1 * H, belly - 0.03 * H, y), 1 - smooth(0.05 * L, 0.11 * L, near));
     const wk = wl * (1 - smooth(knee[l] - 0.03 * H, knee[l] + 0.03 * H, y));
-    let wn = (1 - wl) * smooth(neck.z - 0.02 * L, neck.z + 0.12 * L, z) * smooth(belly, belly + 0.1 * H, y);
-    let wh = wn * smooth(head.z - 0.04 * L, head.z + 0.02 * L, z);
-    if (R.crown && y > lo.y + R.crown * H && z > lo.z + 0.4 * L) wn = wh = 1 - wl;   // horns, antlers
+    const s = (y - neck.y) * along.y + (z - neck.z) * along.z, f = (y - head.y) * skull.y + (z - head.z) * skull.z;
+    let wn = (1 - wl) * smooth(...R.root, s) * smooth(...R.withers, z) * smooth(belly, belly + 0.12 * H, y);
+    let wh = wn * smooth(-R.hinge, R.hinge, f) * smooth(jaw.y - 0.2 * H, jaw.y - 0.06 * H, y);
+    if (y > lo.y + R.crown * H && z > lo.z + 0.4 * L) wn = wh = 1 - wl;   // horns, antlers
+    const wm = Math.max(wh, wn * smooth(0.3 * long, 0.75 * long, s));
     const wt = (1 - wl) * (1 - wn) * (1 - smooth(rump[slice(y)] - 0.04 * L, rump[slice(y)] - 0.01 * L, z))
       * (1 - smooth(band, 2 * band, Math.abs(x - midX))) * (1 - smooth(tail.y - 0.1 * H, tail.y, y));
-    const w = [[0, Math.max(0, 1 - wl - wn - wt)], [1 + l, wl - wk], [5 + l, wk], [9, wn - wh], [11, wh], [10, wt]]
+    const w = [[0, Math.max(0, 1 - wl - wn - wt)], [1 + l, wl - wk], [5 + l, wk], [9, wn - wm], [12, wm - wh], [11, wh], [10, wt]]
       .sort((a, b) => b[1] - a[1]).slice(0, 4);
     const sum = w.reduce((s, [, v]) => s + v, 0);
     w.forEach(([b, v], j) => { skinIndex[i * 4 + j] = b; skinWeight[i * 4 + j] = v / sum; });
@@ -100,16 +109,25 @@ function buildRig(kind, mesh, toRoot) {
   geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skinIndex, 4));
   geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinWeight, 4));
 
-  // How far the neck bows (the head tucking a little further) to put the muzzle in the grass.
-  const bow = (v, a) => v.y * Math.cos(a) - v.z * Math.sin(a);
-  const h = head.clone().sub(neck), m = muzzle.clone().sub(head);
-  let graze = 0;
-  while (graze < 1.6 && neck.y + bow(h, graze) + bow(m, 1.3 * graze) > lo.y + 0.04 * H) graze += 0.02;
+  // Grazing: how far the neck bows to put the lips on ground `up` m higher than the hooves
+  // (as low as it goes, where the ground falls away), the skull turning back to keep the face at
+  // its slant: [the bow, the skull's own turn, how far ahead the muzzle is].
+  const part = (from, to) => [to.z - from.z, to.y - from.y], bowed = ([z, y], a) => [z * Math.cos(a) + y * Math.sin(a), y * Math.cos(a) - z * Math.sin(a)];
+  const lower = part(neck, mid).map(v => v * (1 + R.reach)), upper = part(mid, head).map(v => v * (1 + R.reach)), face = part(head, muzzle);
+  const turn = GRAZING - Math.atan2(-face[1], face[0]), muz = bowed(face, turn);
+  let chin = 0;   // how far the lowest of the face hangs under the muzzle then
+  for (let i = 0; i < n; i++) if (skinIndex[i * 4] === 11 && skinWeight[i * 4] > 0.9) chin = Math.max(chin, muz[1] - bowed([P[i * 3 + 2] - head.z, P[i * 3 + 1] - head.y], turn)[1]);
+  const reach = (a) => { const l = bowed(lower, a * R.share), u = bowed(upper, a); return [neck.z + l[0] + u[0] + muz[0], neck.y + l[1] + u[1] + muz[1]]; };
+  const graze = (up = 0) => {
+    let a = 0, [z, y] = reach(0);
+    while (y > lo.y + 0.015 * H + chin + up) { const [z1, y1] = reach(a + 0.02); if (y1 >= y) break; a += 0.02; z = z1; y = y1; }
+    return [a, turn - a, z];
+  };
 
   return {
-    geometry, graze, legLen: hip - lo.y,
+    geometry, graze, level: graze(), legLen: hip - lo.y,
     pivots: [new THREE.Vector3(midX, belly, (foreZ + legs[2].z) / 2),
-      ...legs.map(g => new THREE.Vector3(g.x, hip, g.z)), ...legs.map((g, l) => new THREE.Vector3(g.x, knee[l], g.z)), neck, tail, head],
+      ...legs.map(g => new THREE.Vector3(g.x, hip, g.z)), ...legs.map((g, l) => new THREE.Vector3(g.x, knee[l], g.z)), neck, tail, head, mid],
   };
 }
 
@@ -119,12 +137,14 @@ function skin(kind, model, body) {
   const mesh = model.userData.meshes[0];
   const rig = rigs[kind] ??= buildRig(kind, mesh, mesh.matrixWorld);
   const bones = rig.pivots.map(() => new THREE.Bone());
+  const over = (b) => b >= 5 && b <= 8 ? b - 4 : b === 11 ? 12 : b === 12 ? 9 : 0;   // knees from hips, the head from the neck, the rest from the body
   rig.pivots.forEach((p, b) => {
-    const from = b === 0 ? null : b >= 5 && b <= 8 ? b - 4 : b === 11 ? 9 : 0;   // knees from hips, the head from the neck, the rest from the body
+    const from = b === 0 ? null : over(b);
     bones[b].position.copy(p);
     if (from !== null) bones[b].position.sub(rig.pivots[from]);
-    (from === null ? body : bones[from]).add(bones[b]);
+    bones[b].userData.rest = bones[b].position.clone();
   });
+  rig.pivots.forEach((p, b) => (b === 0 ? body : bones[over(b)]).add(bones[b]));
   const sk = new THREE.SkinnedMesh(rig.geometry, mesh.material);
   sk.castShadow = sk.receiveShadow = true;
   sk.userData.animal = true;
@@ -278,10 +298,18 @@ function pose(a, dt) {
   // up and forward at the run.
   if ((a.look -= dt) < -2.5) a.look = 4 + Math.random() * 10;
   let head = running ? -0.15 + 0.08 * rock : 0.15 + 0.06 * beat * moving;
-  if (a.state === 'graze' && a.v < spec.walk * 0.5 && a.look > 0) head = rig.graze + 0.06 * Math.sin(a.phase * 1.3);
-  const nod = a.state === 'graze' ? slow : Math.min(1, dt * 6);
-  ease(bones[9], 'x', head, nod);
-  ease(bones[11], 'x', 0.3 * head, nod);
+  let skull = 0.3 * head;
+  if (a.state === 'graze' && a.v < spec.walk * 0.5 && a.look > 0) {
+    const p = a.root.position, yaw = a.root.rotation.y, z = rig.level[2];
+    [head, skull] = rig.graze(heightAt(p.x + Math.sin(yaw) * z, p.z + Math.cos(yaw) * z) - p.y);
+    skull += 0.05 * Math.sin(a.phase * 1.3);   // (cropping)
+  }
+  const nod = a.state === 'graze' ? slow : Math.min(1, dt * 6), { share, reach } = RIGS[a.kind];
+  ease(bones[9], 'x', share * head, nod);
+  ease(bones[12], 'x', (1 - share) * head, nod);
+  ease(bones[11], 'x', skull, nod);
+  const out = 1 + reach * Math.max(0, Math.min(1, (bones[9].rotation.x + bones[12].rotation.x) / rig.level[0]));
+  for (const b of [11, 12]) bones[b].position.copy(bones[b].userData.rest).multiplyScalar(out);
   ease(bones[9], 'y', a.state === 'graze' && a.look <= 0 ? 0.3 * Math.sin(a.phase * 0.6) : 0, slow);
   // The tail: streaming out behind at the run, otherwise hanging, with a swish at the flies.
   if ((a.swish -= dt) < -1.2) a.swish = 2 + Math.random() * 7;

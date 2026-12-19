@@ -22,13 +22,13 @@ function shot(a, { side = 1.5708, dist = 5, up = 0.5, fov = 40, w = 480, h = 360
   return c;
 }
 async function post(name, c) { return (await fetch('http://127.0.0.1:5199/?n=' + name, { method: 'POST', body: c.toDataURL('image/jpeg', 0.9) })).text(); }
-export async function sheet(name, kind, state, { n = 8, cols = 4, every = 5, settle = 0.5, view = {}, v = null } = {}) {
+export async function sheet(name, kind, state, { n = 8, cols = 4, every = 5, settle = 0.5, view = {}, v = null, at = [100, 25], yaw = Math.PI / 2, then = null } = {}) {
   document.getElementById('menu').style.display = 'none'; game.stealth.wariness = 0;
   game.world.scene.traverse(o => { if (o.isSkinnedMesh && !o.userData.animal) o.visible = false; });
   const R = game.renderer, pr = game.post.pixelRatio;
   game.herd.forEach((h, i) => { h.root.position.set(160 + i * 8, 0, 100); h.state = 'graze'; h.t = 999; h.v = 0; });   // (the others out of the way)
   game.player.pos.set(85, game.world.floorAt(85, 60, 500), 60);
-  const a = stage(kind, state, 100, 25, Math.PI / 2, v); game.advance(settle);
+  const a = stage(kind, state, ...at, yaw, v); then?.(a); game.advance(settle);
   game.avatar.root.visible = false;
   game.post.setPixelRatio(1); R.setSize(view.w ?? 480, view.h ?? 360, false); game.post.setSize(view.w ?? 480, view.h ?? 360);
   const W = view.w ?? 480, H = view.h ?? 360, c = document.createElement('canvas'); c.width = W * cols; c.height = H * Math.ceil(n / cols);
@@ -38,15 +38,29 @@ export async function sheet(name, kind, state, { n = 8, cols = 4, every = 5, set
   return [await post(name, c), a.state, a.v.toFixed(2), a.anima?.s.gait];
 }
 
-export async function all(tag) {
-  const o = [];
-  for (const k of ['horse', 'cow']) {
-    o.push(await sheet(`${tag}_${k}_run`, k, 'flee', { every: 5 }));
-    o.push(await sheet(`${tag}_${k}_walk`, k, 'walk', { every: 9 }));
-    o.push(await sheet(`${tag}_${k}_graze`, k, 'graze', { n: 2, cols: 2, settle: 3, every: 60, view: { side: 0.9, w: 800, h: 600, dist: 4 } }));
-    o.push(await sheet(`${tag}_${k}_far`, k, 'walk', { n: 2, cols: 2, every: 20, view: { side: 1.2, dist: 150, fov: 2.2, w: 800, h: 600 } }));
+// One kind's whole repertoire at a spot `at` [x, z]: grazing (from the side and the front quarter),
+// head up, walking, running, falling.
+export async function all(tag, kind, at, yaw) {
+  const { killAnimal } = await import('/src/world/animals.js');
+  const o = { at, yaw }, side = { w: 800, h: 600, dist: 3.6 }, name = (k) => `${tag}_${kind}_${k}`;
+  return [
+    await sheet(name('graze'), kind, 'graze', { ...o, n: 2, cols: 2, settle: 3, every: 60, view: side }),
+    await sheet(name('quarter'), kind, 'graze', { ...o, n: 2, cols: 2, settle: 3, every: 60, view: { ...side, side: 0.8 } }),
+    await sheet(name('look'), kind, 'graze', { ...o, n: 4, settle: 2.5, every: 20, then: a => { a.look = 2.4; } }),
+    await sheet(name('walk'), kind, 'walk', { ...o, every: 9 }),
+    await sheet(name('run'), kind, 'flee', { ...o, every: 5 }),
+    await sheet(name('fall'), kind, 'graze', { ...o, n: 4, settle: 0.1, every: 14, then: a => { game.advance(2); killAnimal(a); } }),
+  ];
+}
+// The flattest spot and heading for a 20 m run within r of (x, z).
+export async function flat(x, z, r = 40) {
+  const { heightAt, keepClear } = await import('/src/world/terrain.js'); let best = [Infinity];
+  for (let i = -r; i <= r; i += 8) for (let j = -r; j <= r; j += 8) for (let y = 0; y < 6.28; y += 0.785) {
+    const h = heightAt(x + i, z + j); let m = 0;
+    for (let d = 0; d <= 20; d += 4) for (const k of [-3, 3]) m = Math.max(m, Math.abs(heightAt(x + i + Math.sin(y) * d + Math.cos(y) * k, z + j + Math.cos(y) * d - Math.sin(y) * k) - h));
+    if (m < best[0]) best = [m, [x + i, z + j], y];
   }
-  return o;
+  return best;
 }
 export async function ready() {
   const t = performance.now();
