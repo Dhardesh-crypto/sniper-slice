@@ -1891,3 +1891,10 @@ so the score's weights are a first guess.
 - [x] Checked in the vineyard, the town, the railway and flak (`tools/herd-shots.js`, smoke test).
 - [x] The goat and the deer had the same grazing fault: horns on the grass, muzzle to the chest. Neck rooted lower and bowing at two joints, the skull hinged at the poll and turned back, the lips on the ground on slopes too (`buildRig` in `animals.js`; 24 spots each in the town, the coast and the forest: 2 cm under to 8 cm over).
 - [ ] They still fall over stiffly when killed, and every cow has the same coat.
+
+## Simulated fire (20 Dec 2026)
+
+- [x] Burn barrels and explosions play films of fire simulated in Blender (`tools/blender/fire`: `run.sh` then `pack.py`; `src/fx/flipbook.js`), two sheets of 250 KB together. `?oldfire` brings the puffs back.
+- [x] Turn about in one page (`tools/fire-shots.js`, `versus`): no measurable cost. Looked at by day and at dusk.
+- [ ] Burning wrecks, the flamethrower and its burning ground still use the old puffs.
+- [ ] The dust ring round a blast is too pale at dusk (as it was).
