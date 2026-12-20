@@ -211,10 +211,9 @@ export class Audio {
 
   // ---- music ----
   // Each mission has a quiet looping score (public/sounds/music_<mission>.mp3) and its own
-  // alarm loop in the same key, tempo and length (music_alarm_<mission>.mp3, falling back to
-  // music_alarm.mp3), both written in SuperCollider (tools/music/). Both play from the start,
-  // in step, and the alarm fades in over the calm one while the siren sounds. The kill cam
-  // ducks the lot.
+  // alarm loop in the same key (music_alarm_<mission>.mp3, falling back to music_alarm.mp3), both
+  // made with ACE Music (tools/music/ace.py). The calm one runs on throughout; the alarm's starts
+  // from its first bar each time the siren does, and fades in over it. The kill cam ducks the lot.
   // The music sits well under the effects so footsteps and the guards' voices stay clear.
   // The first click (the dispatch card goes up): the mission's two tracks start downloading, so
   // they're here when the second click starts them, instead of arriving over the first frames.
@@ -238,17 +237,19 @@ export class Audio {
     };
     const [calm, alarm] = await Promise.all([load(track), load(`alarm_${track}`).then((b) => b ?? load('alarm'))]);
     const t = ctx.currentTime + 0.05;
-    for (const [key, buf] of [['calm', calm], ['alarm', alarm]]) {
-      if (!buf) continue;
-      const src = ctx.createBufferSource();
-      src.buffer = buf; src.loop = true;
-      const g = ctx.createGain();
-      g.gain.value = (key === 'alarm') === this.music.alarm ? 1 : 0;
-      src.connect(g).connect(bus);
-      src.start(t);
-      this.music.layers[key] = { src, g };
-    }
+    this.music.alarmBuf = alarm;
+    if (calm) this.musicLayer('calm', calm, this.music.alarm && alarm ? 0 : 1, t);
+    if (alarm && this.music.alarm) this.musicLayer('alarm', alarm, 1, t);
     bus.gain.setTargetAtTime(this.musicVolume * MUSIC_LEVEL, t, 1.5);   // eases in
+  }
+
+  musicLayer(key, buf, gain, t) {
+    const src = this.ctx.createBufferSource(), g = this.ctx.createGain();
+    src.buffer = buf; src.loop = true;
+    g.gain.value = gain;
+    src.connect(g).connect(this.music.bus);
+    src.start(t);
+    this.music.layers[key] = { src, g };
   }
 
   // The siren is sounding: the alarm loop takes over quickly, and hands back slowly.
@@ -257,8 +258,13 @@ export class Audio {
     if (!m || m.alarm === on) return;
     m.alarm = on;
     const t = this.ctx.currentTime;
-    m.layers.calm?.g.gain.setTargetAtTime(on ? 0 : 1, t, on ? 0.6 : 2.5);
-    m.layers.alarm?.g.gain.setTargetAtTime(on ? 1 : 0, t, on ? 0.4 : 2.5);
+    const old = m.layers.alarm;
+    if (on && m.alarmBuf) {
+      if (old) { old.g.gain.setTargetAtTime(0, t, 0.2); old.src.stop(t + 1.5); }   // (still fading from the last one)
+      this.musicLayer('alarm', m.alarmBuf, 0, t);
+      m.layers.alarm.g.gain.setTargetAtTime(1, t, 0.4);
+    } else if (!on && old) { old.g.gain.setTargetAtTime(0, t, 2.5); old.src.stop(t + 15); }
+    if (m.alarmBuf) m.layers.calm?.g.gain.setTargetAtTime(on ? 0 : 1, t, on ? 0.6 : 2.5);
   }
 
   // Under the kill cam the music drops right back.
