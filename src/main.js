@@ -29,6 +29,7 @@ import { CarPatrol } from './ai/patrol.js';
 import { Searchlights } from './world/searchlights.js';
 import { Birds } from './fx/birds.js';
 import { BurnBarrels } from './world/burnbarrels.js';
+import { Flipbooks } from './fx/flipbook.js';
 import { Wire } from './world/wire.js';
 import { applyWinter } from './world/winter.js';
 import { Footprints } from './world/footprints.js';
@@ -188,6 +189,7 @@ player.settings = settings;   // (the combat difficulty: core/difficulty.js)
 const avatar = new Avatar(scene);
 const rig = new CameraRig(world);
 const fx = new Particles(scene, 600);   // (tank exhausts keep a few dozen in the air)
+if (!new URLSearchParams(location.search).has('oldfire')) fx.flip = new Flipbooks(scene);   // simulated flames and fireballs (?oldfire: the puffs they replaced)
 // This run's wind, drawn from its seed: still in a morning mist, fresh under rain clouds.
 {
   const r = seeded(runSeed ^ 0x3171d), [lo, hi] = { mist: [0.4, 1.6], dusk: [0.8, 3], overcast: [2, 5], rain: [3, 7], storm: [6, 11] }[conditions.kind] ?? [1, 5.5];
@@ -1128,6 +1130,7 @@ async function warmUp() {
   // shadow pass, the ambient occlusion's and the post chain's own programs, anything culled).
   const q = camera.quaternion.clone(), p = camera.position.clone();
   camera.position.copy(player.pos).add(new THREE.Vector3(0, 1.6, 0));
+  await fx.flip?.loaded;
   fx.warm?.(camera.position);                       // (one of each kind of particle, shown for these frames)
   for (let i = 0; i < 6; i++) {
     camera.rotation.set(i === 5 ? -0.5 : 0, i * Math.PI * 2 / 5, 0);

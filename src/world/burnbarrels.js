@@ -69,7 +69,8 @@ export class BurnBarrels {
       scene.add(drum);
       world.raycastTargets.push(drum);
       world.boxes.push(new THREE.Box3(new THREE.Vector3(at.x - R, at.y, at.z - R), new THREE.Vector3(at.x + R, at.y + H, at.z + R)));
-      this.list.push({ at, top: at.clone().setY(at.y + H), drum, embers, post: s, flameT: 0, smokeT: Math.random(), sparkT: 2 + Math.random() * 4, phase: Math.random() * 10 });
+      this.list.push({ at, top: at.clone().setY(at.y + H), drum, embers, post: s, flameT: 0, smokeT: Math.random(), sparkT: 2 + Math.random() * 4, phase: Math.random() * 10,
+        flame: fx?.flip?.burn(at.clone().setY(at.y + H * 0.8), 1.35, 1.9) });
     }
     for (let i = 0; i < LIGHTS; i++) {
       const l = new THREE.PointLight(0xff8a3a, 0, 14, 1.6);
@@ -118,7 +119,7 @@ export class BurnBarrels {
     const dark = !!activeMap().dusk, up = _up;
     for (const b of this.list) {
       if (viewer && b.at.distanceTo(viewer) > 220) continue;            // (out of sight: no smoke made)
-      if ((b.flameT -= dt) <= 0) {
+      if (!b.flame && (b.flameT -= dt) <= 0) {
         b.flameT = 0.07;
         _p.copy(b.top).add(_o.set((Math.random() - 0.5) * 0.3, 0, (Math.random() - 0.5) * 0.3));
         this.fx.emit(_p, up, { color: Math.random() < 0.5 ? 0xff7a1e : 0xffb040, count: 1, speed: 0.9, size: 0.32, life: 0.45, grow: 1.2, gravity: -1.5, glow: true, heat: 3 });

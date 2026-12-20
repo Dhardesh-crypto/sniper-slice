@@ -49,6 +49,7 @@ export class Particles {
   // Behind the menu (main.js warmUp): one puff of each kind in front of the camera for the warm-up
   // frames, so the sprite program is compiled before the first shot's dust. They fade in a moment.
   warm(at) {
+    this.flip?.warm(at);
     for (const glow of [false, true]) this.emit(at.clone().add(new THREE.Vector3(0, 0, -3)), new THREE.Vector3(0, 1, 0), { color: 0x777777, count: 1, speed: 0.1, size: 0.05, life: 0.2, glow });
   }
 
@@ -95,6 +96,7 @@ export class Particles {
   }
 
   update(dt) {
+    this.flip?.update(dt);                     // (fire from the flipbooks: fx/flipbook.js)
     for (const s of this.pool) {
       if (!s.visible) continue;
       const u = s.userData;

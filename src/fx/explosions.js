@@ -75,12 +75,15 @@ export class Explosions {
     const up = new THREE.Vector3(0, 1, 0), fx = this.fx;
     const ground = this.world.groundAt(at.x, at.z), low = at.y - ground < 1.2;
     fx.emit(at, up, { color: 0xfff4d8, count: 4, speed: 2 * size, size: 4.5 * size, life: 0.14, grow: 1.5, gravity: 0, glow: true, heat: 14 });  // the flash
+    const film = fx.flip?.blast(at, size);    // the simulated fireball and its smoke (fx/flipbook.js); without it, puffs
+    if (!film) {
     fx.emit(at, up, { color: 0xffa040, count: 16, speed: 6 * size, size: 2.6 * size, life: 0.55, grow: 2.0, gravity: 3, glow: true, heat: 5 });   // fireball
     fx.emit(at, up, { color: 0xff5a14, count: 12, speed: 4 * size, size: 2.0 * size, life: 0.95, grow: 2.4, gravity: 4, glow: true, heat: 2.5 }); // rolling flames
     fx.emit(at, up, { color: 0xffd27a, count: 22, speed: 22 * size, size: 0.09, life: 0.7, grow: 0.5, gravity: -9.8, glow: true, heat: 8 });   // sparks
     fx.emit(at, up, { color: 0x14110e, count: 18, speed: 9 * size, size: 2.4 * size, life: 4, grow: 3.2, gravity: 2.4 });                        // black billows
+    }
     fx.emit(at, up, { color: 0x3a3127, count: 24, speed: 16 * size, size: 0.2, life: 1.8, grow: 1, gravity: -9.8 });                             // dirt and debris
-    fx.emit(at, up, { color: 0x5d5850, count: 12, speed: 3 * size, size: 3 * size, life: 9, grow: 4.5, gravity: 1.3 });                          // grey smoke column
+    fx.emit(at, up, { color: 0x5d5850, count: film ? 3 : 12, speed: 3 * size, size: 3 * size, life: 9, grow: 4.5, gravity: 1.3 });                          // grey smoke column
     if (low) {
       // A ring of dust racing out along the ground.
       const p = at.clone(); p.y = ground + 0.3;
