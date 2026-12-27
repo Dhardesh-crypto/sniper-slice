@@ -8,7 +8,7 @@ import { addLods, lodReady } from './lod.js';
 import { normalizeModel } from './materials.js';
 import { asset } from '../core/version.js';
 
-const MODELS = { player: 'player_idle', guard: 'guard_idle', rifle: 'rifle', tank: 'tank', opel: 'opel_blitz', kubel: 'kubelwagen', plane: 'plane',
+const MODELS = { player: 'player_sniper', guard: 'guard_idle', rifle: 'rifle_toned', tank: 'tank', opel: 'opel_blitz', kubel: 'kubelwagen', plane: 'plane',
   enfield: 'enfield', g43: 'g43', p38: 'p38', luger: 'luger', m1carbine: 'm1carbine', delisle: 'delisle',
   // More Germans: a soldier in a camouflage smock, a sergeant, the colonel (the Oberst), a lieutenant.
   trenchgun: 'trenchgun', mg42: 'mg42', panzerschreck: 'panzerschreck', panzerfaust: 'panzerfaust', piat: 'piat',
@@ -592,7 +592,7 @@ export class Character {
     this.aimRifle(this.modelDir(...CARRY_DIRS[carry]), this.modelDir(0, 1, 0));
     if (shoulder > 0 && dir) {
       const shoulderAt = R.getWorldPosition(new THREE.Vector3());
-      const grip = shoulderAt.clone().add(this.modelDir(0.08, -0.03, 0.12).multiplyScalar(0.15).applyQuaternion(this.root.quaternion)).addScaledVector(dir, (rifle.userData.buttToGrip ?? 0.32) - kick);
+      const grip = shoulderAt.clone().add(this.modelDir(0.07, 0.03, 0.05).multiplyScalar(0.09).applyQuaternion(this.root.quaternion)).addScaledVector(dir, (rifle.userData.buttToGrip ?? 0.32) - kick);
       const q0 = rifle.quaternion.clone();
       this.aimRifle(dir.clone().applyQuaternion(this.root.quaternion.clone().invert()).normalize(), this.modelDir(0, 1, 0));
       rifle.quaternion.slerpQuaternions(q0, rifle.quaternion.clone(), shoulder);

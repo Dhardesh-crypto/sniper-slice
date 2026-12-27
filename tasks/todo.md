@@ -1903,7 +1903,7 @@ so the score's weights are a first guess.
 
 Reference: x.com/Leo_Elory/status/2136931844734251487. One vineyard scene; every step shown next to the clip.
 
-- [ ] Soldier: new Tripo model with layered WWII sniper kit (look approved first), rigged, movements redone, dust at the feet
+- [x] Soldier (v3, no pack; vineyard checked, not played by hand): new Tripo model with layered WWII sniper kit (look approved first), rigged, movements redone, dust at the feet
 - [ ] Scope: a real 3D scope the camera moves into and out of, soft dark edges, slight shift with the breath; ballistics untouched
   - [x] Built (`src/fx/scopeview.js`), checked in the vineyard; 85 unit tests pass, no measurable frame cost, not played by hand yet
 - [ ] Explosion: bigger Blender fire and smoke, flying wreckage, dust wave, black smoke that lingers, burning wrecks off the old puffs

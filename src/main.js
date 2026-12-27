@@ -65,7 +65,7 @@ import { Weather } from './world/weather.js';
 import { Storm } from './world/storm.js';
 import { addAnimals, startle, tickAnimals, herdEvents, herd } from './world/animals.js';
 import { loadAnimaJs, updateAnimaLods } from './world/animajs.js';
-import { activeMap } from './world/terrain.js';
+import { activeMap, heightAt, groundTint } from './world/terrain.js';
 import { Items } from './player/items.js';
 import { Saves, readSlot, pendingSlot } from './core/saves.js';
 import { Profile, setTerms } from './core/profile.js';
@@ -196,7 +196,7 @@ if (!new URLSearchParams(location.search).has('oldfire')) fx.flip = new Flipbook
   const r = seeded(runSeed ^ 0x3171d), [lo, hi] = { mist: [0.4, 1.6], dusk: [0.8, 3], overcast: [2, 5], rain: [3, 7], storm: [6, 11] }[conditions.kind] ?? [1, 5.5];
   world.windAngle = r() * Math.PI * 2; world.windBase = lo + (hi - lo) * r(); world.updateWind();
 }
-fx.wind = world.wind; fx.snow = !!activeMap().winter;   // (puffs drift downwind; in winter the ground throws up snow)
+fx.wind = world.wind; fx.snow = !!activeMap().winter; fx.wet = !!activeMap().weather?.rain;   // (puffs drift downwind; in winter the ground throws up snow)
 world.barrels = new BurnBarrels({ scene, world, fx, seed: runSeed });   // fires in oil drums by the guard posts (before the guards' map is drawn)
 const flags = new Flags({ scene, world, seed: runSeed });   // pennants at the posts, to read the wind by
 const seashore = new SeaShore({ scene, world, audio, player });   // the waves on the shore, gulls over the sea
@@ -233,6 +233,14 @@ explosions.onBlast = (at, size) => {
   if (near > 0) input.rumble(0.5 * near, near, 180 + 320 * near);
 };
 stealth.glint = new Glint({ scene, world, player, arsenal, camera });   // your scope flashing in the sun, and theirs
+{ // dust under your boots, in the ground's own colour (fx/particles.js footfall)
+  const tint = new THREE.Color();
+  avatar.onFootfall = (at, hard) => {
+    if (Math.abs(at.y - heightAt(at.x, at.z)) > 0.1) return;     // on a floor, a roof, a deck
+    if (world.waterHere(at.x, at.z).wade && at.y < world.waterHere(at.x, at.z).level) return;
+    fx.footfall(at, hard, groundTint(at.x, at.z, tint), tint);
+  };
+}
 const footprints = new Footprints({ scene, world, player, stealth, hud });   // boot prints in the snow (winter)
 const flashlights = new Flashlights({ scene, world, player });   // and at dusk the guards carry torches
 hotspots.ai = ai; hotspots.mission = mission;
@@ -1050,7 +1058,7 @@ function step(realDt, draw = true) {
     lookYaw: driving.bodyYaw() ?? player.yaw, lookPitch: driving.vehicle ? 0 : player.pitch, moveYaw: driving.bodyYaw() ?? player.moveYaw,
     groundAt: driving.vehicle ? null : (x, z) => world.floorAt(x, z, player.pos.y + 0.6),   // (feet on a slope: characters.js footIK)
     stance: player.stance, speed: driving.vehicle ? 0 : player.speed, sprinting: player.sprinting, carrying: !!player.carrying, climb: player.climb, climbRate: player.climbRate, dead: player.dead, concealed: stealth.state().concealed, takedown: !!takedown.active, takedownYaw: takedown.active?.yaw,
-    weapon: arsenal.current, aiming: arsenal.aiming, ready: arsenal.readyT,
+    weapon: arsenal.current, aiming: arsenal.aiming, ready: arsenal.readyT, heart: player.heartRate,
     boltT: arsenal.boltT, reloading: arsenal.reloadT > 0, kick: arsenal.viewKick,
     throwAim: items.aimingThrow, healing: !!items.healing, searching: search.progress > 0, mounted: player.mounted, lean: player.lean ?? 0,
     visible: fpBlend < 0.5 && rig.armLen > 0.9, // hide the body when a wall pushes the camera into it

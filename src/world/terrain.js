@@ -178,6 +178,15 @@ export function normalAt(x, z, out = new THREE.Vector3()) {
   return out.set(heightAt(x - e, z) - heightAt(x + e, z), 2 * e, heightAt(x, z - e) - heightAt(x, z + e)).normalize();
 }
 
+// The ground's painted colour here, and how bare it is (0 grass, 1 earth, sand, a road): what a boot kicks up.
+let _painted = null;
+export function groundTint(x, z, out) {
+  if (!_painted) return 0;
+  const nx = Math.round(MAP_HALF_X), nz = Math.round(MAP_HALF_Z), cell = (v, half, n) => Math.max(0, Math.min(n, Math.round((v + half) / (2 * half) * n)));
+  const i = (cell(z, MAP_HALF_Z, nz) * (nx + 1) + cell(x, MAP_HALF_X, nx)) * 3;
+  out.setRGB(_painted[i], _painted[i + 1], _painted[i + 2]);
+  return smoothstep(-0.03, 0.05, out.r - out.g);
+}
 const _at = { x: 0, z: 0, y: 0, slope: 0, up: 1, water: null, sea: null, o: null };   // (what a biome is told about a spot)
 const _pre = new THREE.Color(), _snow = new THREE.Color(0xeef1f6), _slush = new THREE.Color(0x77706a);
 export function buildTerrain() {
@@ -229,6 +238,7 @@ export function buildTerrain() {
     const v = 0.92 + fbm(x * 0.4, z * 0.4, 1) * 0.16; // fine variation
     colors[i * 3] = c.r * v; colors[i * 3 + 1] = c.g * v; colors[i * 3 + 2] = c.b * v;
   }
+  _painted = MAP.groundTexture ? colors.slice() : colors;
   // A map on a photographed ground (its own colour already): the painted colours only lighten and
   // darken it (clearings, paths, slopes), around their average.
   if (MAP.groundTexture && !MAP.winter) {          // (under snow it's ours, not the photo's)

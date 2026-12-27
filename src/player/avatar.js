@@ -65,6 +65,9 @@ const ACTIONS = {
   search: { clip: 'search', rate: 3, from: 0, once: true },
 };
 
+// How the body carries itself at each pace (radians): `lean` forward from the waist.
+const LEAN = { stand: 0.035, walk: 0.07, jog: 0.06, run: 0.05 };
+
 export class Avatar {
   constructor(scene) {
     this.char = new Character('player', { faceMinusZ: true });
@@ -206,6 +209,77 @@ export class Avatar {
     return this.char.muzzleWorld(out);
   }
 
+  // A bone turned about a world axis on top of the clip (undone at the next update, like the
+  // crouch, in case no clip drives it).
+  tilt(name, axis, angle) {
+    const c = this.char, bone = c.bones[name];
+    if (!bone || Math.abs(angle) < 1e-4) return;
+    c._lowered ??= [];
+    if (!c._lowered.some(([b]) => b === bone)) c._lowered.push([bone, bone.position.clone(), bone.quaternion.clone()]);
+    rollBone(bone, axis, angle);
+  }
+
+  // What the clips don't have: weight. He leans into a start and back into a stop, tips into a
+  // turn, breathes (deeper when his heart races), and his head goes to where you look, ahead of
+  // his body, instead of always pointing where his boots do.
+  carriage(dt, st, moving) {
+    if (!(dt > 0)) return;
+    const s = this.s, K = this.car ??= { push: 0, bank: 0, base: 0, yaw: 0, pitch: 0, breath: 0 };
+    const accel = (st.speed - (this.lastSpeed ?? st.speed)) / dt;
+    let turn = this.yaw - (this.lastYaw ?? this.yaw); turn = Math.atan2(Math.sin(turn), Math.cos(turn)) / dt;
+    this.lastSpeed = st.speed; this.lastYaw = this.yaw;
+    const up = 1 - s.shoulder * 0.7;                     // (steady with the rifle at the shoulder)
+    K.push = damp(K.push, THREE.MathUtils.clamp(accel * 0.022, -0.16, 0.16), 7, dt);
+    K.bank = damp(K.bank, THREE.MathUtils.clamp(turn * st.speed * 0.012, -0.17, 0.17), 7, dt);
+    K.base = damp(K.base, st.stance === 'crouch' ? 0 : LEAN[!moving ? 'stand' : st.sprinting ? 'run' : st.speed > JOG_FROM ? 'jog' : 'walk'], 5, dt);
+    const heart = THREE.MathUtils.clamp(((st.heart ?? 74) - 70) / 90, 0, 1);
+    K.breath += dt * (1.4 + heart * 3.2);                 // (radians: some 14 breaths a minute, 45 out of breath)
+    const breath = Math.sin(K.breath) * (0.008 + 0.022 * heart) * (moving ? 0.4 : 1);
+    this.root.updateMatrixWorld(true);
+    const fwd = _f.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)), left = _l.set(-Math.cos(this.yaw), 0, Math.sin(this.yaw));
+    const pitch = (K.base + K.push) * up;
+    this.tilt('Spine', left, pitch * 0.5); this.tilt('Spine01', left, pitch * 0.3); this.tilt('Spine02', left, pitch * 0.2 - breath);
+    this.tilt('Spine', fwd, -K.bank * 0.5 * up); this.tilt('Spine02', fwd, -K.bank * 0.5 * up);
+    // The head: level again, then toward the look (as far as a neck goes; behind him, he looks ahead).
+    let to = st.lookYaw - this.yaw; to = Math.atan2(Math.sin(to), Math.cos(to));
+    const want = Math.abs(to) > 2.1 ? 0 : THREE.MathUtils.clamp(to, -1.0, 1.0) * (1 - s.shoulder);
+    K.yaw = damp(K.yaw, want, 6, dt);
+    K.pitch = damp(K.pitch, THREE.MathUtils.clamp(st.lookPitch, -0.5, 0.45) * (1 - s.shoulder), 6, dt);
+    this.tilt('neck', _u, K.yaw * 0.45); this.tilt('Head', _u, K.yaw * 0.55);
+    const side = _s.copy(left).applyAxisAngle(_u, K.yaw);
+    // At the shoulder: side-on, the right shoulder back so the butt sits in it, the neck turned
+    // back to the target and the head down and over, the cheek on the stock.
+    const aim = s.shoulder;
+    if (aim > 0.01) {
+      this.tilt('Spine', _u, -0.22 * aim); this.tilt('Spine02', _u, -0.24 * aim);
+      this.tilt('neck', _u, 0.26 * aim); this.tilt('Head', _u, 0.2 * aim);
+      this.tilt('neck', left, 0.16 * aim); this.tilt('Head', left, 0.08 * aim);
+      this.tilt('neck', fwd, 0.12 * aim); this.tilt('Head', fwd, 0.16 * aim);
+    }
+    this.tilt('neck', side, -pitch * 0.7 + breath * 0.6 - K.pitch * 0.4); this.tilt('Head', side, -K.pitch * 0.45);
+  }
+
+  // A boot landing: found from the feet themselves, so the dust comes up under the right one at the
+  // right moment (onFootfall: main.js).
+  footfalls(st) {
+    if (!this.onFootfall || !st.groundAt || st.climb || st.speed < 0.6 || st.stance === 'prone') { this.air = null; return; }
+    const A = this.air ??= [null, null];
+    ['LeftToeBase', 'RightToeBase'].forEach((n, i) => {
+      const b = this.char.bones[n];
+      if (!b) return;
+      b.getWorldPosition(_f);
+      const g = st.groundAt(_f.x, _f.z), h = _f.y - g;
+      const f = A[i] ??= { top: h, last: h, down: true };
+      if (h > f.last + 1e-4) { if (f.down) { f.down = false; f.top = h; } f.top = Math.max(f.top, h); }
+      // (landed: it has come down from its swing and stopped falling, near the ground)
+      if (!f.down && h < 0.12 && f.top - h > 0.025 && f.last - h < 0.006) {
+        f.down = true;
+        if (!f.at || Math.hypot(_f.x - f.at.x, _f.z - f.at.z) > 0.7) this.onFootfall((f.at = _f.setY(g).clone()), THREE.MathUtils.clamp((st.speed - 0.8) / 5, 0.1, 1));   // (once a stride: heel and toe are one step)
+      }
+      f.last = h;
+    });
+  }
+
   // A one-off action (from the item kit): 'throw' (or 'throwCrouch') or 'place'.
   perform(kind) { this.oneShot = { kind, t: 0, dur: ACTIONS[kind].dur }; }
 
@@ -308,18 +382,15 @@ export class Avatar {
     this.feetK = (this.feetK ?? 0) + ((feetDown ? 1 : 0) - (this.feetK ?? 0)) * Math.min(1, 8 * dt);
     if (this.feetK > 0.01 && st.groundAt) c.footIK(st.groundAt, this.feetK);
 
+    if (!climb && !busy && !st.mounted && st.stance !== 'prone') this.carriage(dt, st, moving);
+    else { this.lastYaw = this.yaw; this.lastSpeed = st.speed; }
+    this.footfalls(st);
+
     // Leaning out past a corner (player.js): the spine rolls toward that side, the head back level.
     if (Math.abs(st.lean ?? 0) > 0.01) {
       const fwd = new THREE.Vector3(-Math.sin(st.lookYaw), 0, -Math.cos(st.lookYaw));   // (rolling about it by + tips you right)
       this.root.updateMatrixWorld(true);
-      for (const [name, k] of [['Spine', 0.3], ['Spine01', 0.3], ['Spine02', 0.3], ['neck', -0.55]]) {
-        const bone = c.bones[name];
-        if (!bone) continue;
-        // (undone at the next update, like the crouch, in case no clip drives these bones)
-        c._lowered ??= [];
-        if (!c._lowered.some(([b]) => b === bone)) c._lowered.push([bone, bone.position.clone(), bone.quaternion.clone()]);
-        rollBone(bone, fwd, st.lean * k);
-      }
+      for (const [name, k] of [['Spine', 0.3], ['Spine01', 0.3], ['Spine02', 0.3], ['neck', -0.55]]) this.tilt(name, fwd, st.lean * k);
     }
 
     // Weapon up: after a shot or while aiming, the rifle comes to the shoulder.
@@ -360,6 +431,7 @@ export class Avatar {
 }
 
 // Turn a bone by `angle` about a world-space axis, keeping its parent where it is.
+const _f = new THREE.Vector3(), _l = new THREE.Vector3(), _u = new THREE.Vector3(0, 1, 0), _s = new THREE.Vector3();
 const _q = new THREE.Quaternion(), _w = new THREE.Quaternion(), _p = new THREE.Quaternion();
 function rollBone(bone, axis, angle) {
   if (!bone) return;

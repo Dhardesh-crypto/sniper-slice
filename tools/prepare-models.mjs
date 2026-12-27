@@ -1,5 +1,5 @@
 // Prepares the Higgsfield/Meshy downloads in models-src/ for the game (public/models/):
-// characters and props get 1024 px WebP textures; anim_*.glb files keep only their
+// characters and props get 1024 px WebP textures (the player, always close by, 2048); anim_*.glb files keep only their
 // skeleton and animation (mesh, skin and textures removed), so each clip is a few KB.
 // Then compresses them (tools/compress-models.mjs).
 // Run: node tools/prepare-models.mjs [file.glb …]   (no names: every file in models-src/)
@@ -27,7 +27,7 @@ for (const file of readdirSync(SRC).filter(f => f.endsWith('.glb') && (!only.len
     // (--flatten false: a rigged character keeps its Armature node. Flattened, the armature's 0.01
     // scale moved onto the hips and the skin came out 100 times too big: tools/blender/tripo_rig.py.)
     execFileSync('npx', ['gltf-transform', 'optimize', src, out, '--compress', 'false', '--simplify', 'false', '--flatten', 'false',
-      '--texture-compress', 'webp', '--texture-size', '1024'], { stdio: 'inherit' });
+      '--texture-compress', 'webp', '--texture-size', file.startsWith('player_') ? '2048' : '1024'], { stdio: 'inherit' });
   }
   console.log('prepared', out);
 }
