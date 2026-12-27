@@ -29,6 +29,7 @@ const CLIP_FILES = {
   search: 'anim_search', kneelWork: 'anim_kneel_work',                     // searching a body; bandaging, repairs
   hitReact: 'anim_hit_react', lookAround: 'anim_look_around',              // a guard hit; a guard searching
   surrender: 'anim_surrender', duckCover: 'anim_duck_cover', dragBody: 'anim_drag_body',   // hands up; a blast close by; a wounded man hauled out of the open
+  playerWalk: 'anim_player_walk', playerJog: 'anim_player_jog', playerRun: 'anim_player_run',   // the player's own, on his own skeleton (tools/make-gaits.mjs)
   walkFree: 'anim_walk_free', jog: 'anim_jog', run: 'anim_run',            // the player's gaits with the rifle on his back, arms swinging (Kimodo, tools/loop-gait.mjs)
 };
 // Arm bones driven by the "holding a rifle" layer instead of the base clip.
@@ -347,7 +348,7 @@ export class Character {
     this.root.add(this.model);
     this.bones = {};
     this.model.traverse((o) => {
-      if (o.isBone) this.bones[o.name] = o;
+      if (o.isBone) { this.bones[o.name] = o; o.userData.rest = o.quaternion.clone(); }
       if (o.isSkinnedMesh) {
         this.skinned = o;
         o.castShadow = o.receiveShadow = true;

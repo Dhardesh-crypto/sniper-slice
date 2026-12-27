@@ -7,8 +7,8 @@ import { Character, pistolModelFor, fitMuzzle, fitBayonet, solveArmIK, assets, l
 import { CATALOG } from '../weapons/defs.js';
 
 // Natural ground speed (m/s) of each clip at timeScale 1, to keep feet from sliding.
-const CLIP_SPEED = { walk: 1.35, walkFree: 1.45, jog: 3.07, run: 5.4, sprint: 4.6, crouch: 1.42, crawl: 0.6 };
-const GAITS = ['walkFree', 'jog', 'run'];    // cut to start on the same foot, so they change in step
+const CLIP_SPEED = { walk: 1.35, walkFree: 1.45, jog: 3.07, run: 5.4, sprint: 4.6, crouch: 1.42, crawl: 0.6, playerWalk: 1.5, playerJog: 3.2, playerRun: 6.2 };
+const GAITS = ['playerWalk', 'playerJog', 'playerRun'];   // his own (tools/make-gaits.mjs), all from the left heel, so they change in step
 const JOG_FROM = 2.3;                        // m/s: above this the walk breaks into a jog
 const DRAW = 0.5, DRAW_FAST = 0.22, STOW = 0.45;   // seconds to bring the rifle round, in a hurry, and put it away
 const SETTLE = 0.12;                         // stopped this long before the rifle comes round (not for every pause)
@@ -335,14 +335,13 @@ export class Avatar {
       clip = 'crawl';
       rate = moving ? st.speed / CLIP_SPEED.crawl : 0;
     } else if (st.sprinting) {
-      clip = c.action('run') ? 'run' : 'sprint';
+      clip = c.action('playerRun') ? 'playerRun' : 'sprint';
       rate = st.speed / CLIP_SPEED[clip];
     } else if (st.stance === 'crouch') {
       clip = 'crouch';
       rate = moving ? st.speed / CLIP_SPEED.crouch : 0; // hold a crouched stride when still
     } else if (moving) {
-      // Rifle up, a measured walk with the arms on it (their layer covers the clip's); otherwise free.
-      clip = st.speed > JOG_FROM ? 'jog' : inHands || st.weapon === 'pistol' ? 'walk' : 'walkFree';
+      clip = st.speed > JOG_FROM ? 'playerJog' : 'playerWalk';   // (rifle up, its layer covers the clip's arms)
       rate = st.speed / CLIP_SPEED[clip];
     } else {
       clip = 'idle';
@@ -371,6 +370,10 @@ export class Avatar {
     s.hold = damp(s.hold, holdTarget, 14, dt);
     c.setHoldShare(s.hold);
     c.update(dt);
+    // The clips made on other rigs curl his toes up (their foot bones rest at another angle): his own rest there.
+    this.toes ??= ['LeftToeBase', 'RightToeBase'].filter(n => c.bones[n]).map(n => [c.bones[n], c.bones[n].userData.rest]);
+    this.ownToes = damp(this.ownToes ?? 0, GAITS.includes(this.state) ? 1 : 0, 12, dt);
+    for (const [b, q] of this.toes) b.quaternion.slerp(q, 1 - this.ownToes);
     // Crouched low behind cover; aiming raises you to look over it.
     const peek = st.aiming || st.ready > 0.35;
     s.crouch = damp(s.crouch, st.mounted ? 0.55 : st.stance === 'crouch' && !busy ? (peek ? 0.4 : 1) : 0, 8, dt);   // (the action clips crouch by themselves; stooped over a nest's gun)
