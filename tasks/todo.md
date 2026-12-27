@@ -1898,3 +1898,14 @@ so the score's weights are a first guess.
 - [x] Turn about in one page (`tools/fire-shots.js`, `versus`): no measurable cost. Looked at by day and at dusk.
 - [ ] Burning wrecks, the flamethrower and its burning ground still use the old puffs.
 - [ ] The dust ring round a blast is too pale at dusk (as it was).
+
+## 27 Dec 2026: one scene up to the desert-sniper clip (branch `aaa-scene`, nothing live before the user's OK)
+
+Reference: x.com/Leo_Elory/status/2136931844734251487. One vineyard scene; every step shown next to the clip.
+
+- [ ] Soldier: new Tripo model with layered WWII sniper kit (look approved first), rigged, movements redone, dust at the feet
+- [ ] Scope: a real 3D scope the camera moves into and out of, soft dark edges, slight shift with the breath; ballistics untouched
+  - [x] Built (`src/fx/scopeview.js`), checked in the vineyard; 85 unit tests pass, no measurable frame cost, not played by hand yet
+- [ ] Explosion: bigger Blender fire and smoke, flying wreckage, dust wave, black smoke that lingers, burning wrecks off the old puffs
+- [ ] Landscape: low sun, shadows across the valley, natural colours, ground detail, motion blur
+- [ ] Frame rate before and after

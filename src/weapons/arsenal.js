@@ -97,6 +97,8 @@ export class Arsenal {
 
   get weapon() { return this.mount ? this.mount.weapon : this.weapons[this.current]; }
   get def() { return this.weapon.def; }
+  // A rifle on the shoulder, looked through its scope (fx/scopeview.js draws the move to the eye).
+  get optic() { return this.current === 'rifle' && !this.mount; }
   get scoped() { return this.current === 'rifle' && !this.mount && this.aim > 0.9; }
   get zero() { return this.def.zeros[this.weapon.zeroIndex]; }
   get busy() { return this.reloadT > 0 || this.switchT > 0; }
@@ -701,7 +703,9 @@ export class Arsenal {
     const p = this.player;
     this.aimT = this.aim;
     const aimTarget = this.aiming ? 1 : 0;
-    this.aim += (aimTarget - this.aim) * (1 - Math.exp(-(this.aiming ? 11 * (this.def.aimSpeed ?? 1) : 14) * dt));
+    // The scope comes up at an even pace, to be seen doing it (0.5 s, 0.3 s down); the rest snaps up.
+    if (this.optic) this.aim = this.aiming ? Math.min(1, this.aim + dt / 0.5 * (this.def.aimSpeed ?? 1)) : Math.max(0, this.aim - dt / 0.3);
+    else this.aim += (aimTarget - this.aim) * (1 - Math.exp(-(this.aiming ? 11 * (this.def.aimSpeed ?? 1) : 14) * dt));
     if (Math.abs(this.aim - aimTarget) < 0.002) this.aim = aimTarget;
     this.binocT = (this.binocT ?? 0) + ((this.binoculars ? 1 : 0) - (this.binocT ?? 0)) * (1 - Math.exp(-12 * dt));
     this.aimT = Math.max(this.aim, this.binocT);
@@ -709,9 +713,11 @@ export class Arsenal {
     // FOV interpolates in tangent space so zooming feels linear.
     const base = tanFov(this.settings.fov);
     const aimedTan = tanFov(this.def.zoomFovs[this.zoomIndex] ?? this.settings.fov);
-    let t = base + (aimedTan - base) * this.aim;
+    // Through a scope the view changes in one go, the moment the eye is in (the glass has shown it already).
+    let t = base + (aimedTan - base) * (this.optic ? +this.scoped : this.aim);
     t = t + (tanFov(BINOCULARS.zoomFovs[this.binocZoomIndex]) - t) * this.binocT;
     const target = fovFromTan(t);
+    if (this.scoped !== this.wasScoped) { this.fov = target; this.wasScoped = this.scoped; }
     this.fov += (target - this.fov) * (1 - Math.exp(-20 * dt));
 
     // The scope is steady, as in Sniper Elite. Sway only appears once the heart races

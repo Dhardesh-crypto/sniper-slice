@@ -108,37 +108,27 @@ export class Hud {
     banner.className = st.alarm ? 'alarm' : st.worst;
   }
 
-  // Scope mask + reticle with true mil spacing for the current magnification.
+  // The scope's reticle, with true mil spacing for the current magnification.
   drawScope(fovDeg) {
     const g = this.og, W = this.overlay.width, H = this.overlay.height;
     g.clearRect(0, 0, W, H);
-    const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.47;
-    g.fillStyle = '#000';
-    g.beginPath();
-    g.rect(0, 0, W, H);
-    g.arc(cx, cy, R, 0, Math.PI * 2, true);
-    g.fill('evenodd');
-    const vg = g.createRadialGradient(cx, cy, R * 0.82, cx, cy, R);
-    vg.addColorStop(0, 'rgba(0,0,0,0)');
-    vg.addColorStop(1, 'rgba(0,0,0,0.85)');
-    g.fillStyle = vg;
-    g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.fill();
+    const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.47, far = W / 2;   // (the dark edge is fx/scopeview.js's)
 
     const pxPerMil = (H / 2) / Math.tan(THREE.MathUtils.degToRad(fovDeg) / 2) / 1000;
-    const thin = Math.max(1, this.dpr * 0.9), thick = R * 0.035;
+    const thin = Math.max(1, this.dpr * 0.9), thick = R * 0.02;
     g.strokeStyle = '#0a0a0a';
     g.fillStyle = '#0a0a0a';
     g.lineWidth = thin;
     // Fine crosshair
     g.beginPath();
-    g.moveTo(cx - R, cy); g.lineTo(cx + R, cy);
-    g.moveTo(cx, cy - R); g.lineTo(cx, cy + R);
+    g.moveTo(cx - far, cy); g.lineTo(cx + far, cy);
+    g.moveTo(cx, 0); g.lineTo(cx, H);
     g.stroke();
     // Heavy posts from the edge (German-style), stopping short of the centre.
-    const gap = Math.max(pxPerMil * 10.5, R * 0.3);
-    g.fillRect(cx - R, cy - thick / 2, R - gap, thick);
-    g.fillRect(cx + gap, cy - thick / 2, R - gap, thick);
-    g.fillRect(cx - thick / 2, cy + gap, thick, R - gap);
+    const gap = Math.max(pxPerMil * 10.5, R * 0.62);
+    g.fillRect(cx - far, cy - thick / 2, far - gap, thick);
+    g.fillRect(cx + gap, cy - thick / 2, far - gap, thick);
+    g.fillRect(cx - thick / 2, cy + gap, thick, Math.max(0, H / 2 - gap));
     // Mil dots: windage left/right, holdover below.
     const dot = Math.max(1.5, Math.min(pxPerMil * 0.18, 4 * this.dpr));
     const dots = (x, y) => { g.beginPath(); g.arc(x, y, dot, 0, Math.PI * 2); g.fill(); };
@@ -153,9 +143,6 @@ export class Hud {
         g.fillRect(cx - dot * 3, cy + d - thin, dot * 6, thin * 2);
       }
     }
-    // Small lens tint
-    g.fillStyle = 'rgba(30,40,20,0.05)';
-    g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.fill();
   }
 
   drawBinoculars(fovDeg) {
@@ -252,12 +239,12 @@ export class Hud {
     }
   }
 
-  update(dt, { camera, player, arsenal, world, fps, search, waypoint, stealth, mission, hotspots, res, items }) {
+  update(dt, { camera, player, arsenal, world, fps, search, waypoint, stealth, mission, hotspots, res, items, glass }) {
     const a = arsenal.hudState();
     const el = this.el;
 
     // Overlay masks
-    const mode = a.binoc > 0.6 ? 'binoc' : (a.weapon === 'rifle' && a.aim > 0.85) ? 'scope' : 'none';
+    const mode = a.binoc > 0.6 ? 'binoc' : (a.weapon === 'rifle' && (a.scoped || glass)) ? 'scope' : 'none';
     const key = `${mode}:${mode === 'binoc' ? a.binocFov : a.zoomFov}:${this.overlay.width}x${this.overlay.height}`;
     if (key !== this.overlayKey) {
       this.overlayKey = key;
@@ -267,7 +254,12 @@ export class Hud {
     }
     // Scope jolts on recoil (only then: the reticle must stay on the bullet's line otherwise).
     const kick = arsenal.viewKick;
-    this.overlay.style.transform = mode === 'scope' && kick > 0.01 ? `translate(0px, ${(kick * 40).toFixed(1)}px) scale(${1 + kick * 0.04})` : '';
+    // While the eye is still moving in (glass), the reticle is cut to the glass and moves with it.
+    const moving = mode === 'scope' && glass;
+    this.overlay.style.clipPath = moving ? `circle(${glass.r.toFixed(1)}px at 50% 50%)` : '';
+    this.overlay.style.transform = moving ? `translate(${(glass.x - innerWidth / 2).toFixed(1)}px, ${(glass.y - innerHeight / 2).toFixed(1)}px)`
+      : mode === 'scope' && kick > 0.01 ? `translate(0px, ${(kick * 40).toFixed(1)}px) scale(${1 + kick * 0.04})` : '';
+    this.markers.style.opacity = moving ? 0 : 1;   // (labels belong to one view or the other)
 
     el.crosshair.style.opacity = mode === 'none' && !player.sprinting ? 0.85 : 0;
     el.crosshair.classList.toggle('lethal', mode === 'none' && a.weapon === 'pistol' && a.lethal);   // a killing shot

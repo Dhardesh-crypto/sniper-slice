@@ -12,6 +12,7 @@ import { Audio, SOUND_CHECK } from './core/audio.js';
 import { loadSettings, saveSettings } from './core/settings.js';
 import { Hud } from './ui/hud.js';
 import { Post } from './core/post.js';
+import { ScopeView } from './fx/scopeview.js';
 import { loadAssets, assets, loadModel, weaponModelKey } from './world/characters.js';
 import { loadProps, dressSite } from './world/props.js';
 import { usePhotoTextures } from './world/textures.js';
@@ -204,6 +205,7 @@ arsenal.camera = camera;
 arsenal.avatar = avatar;
 const hud = new Hud();
 const post = new Post(renderer, scene, camera);
+const scopeView = new ScopeView(renderer);   // (the scope coming up to the eye, and the dark edge round its view)
 // The sun's shafts in the haze, where the map's light asks for them (light.shafts: their strength).
 const shaftsOf = () => { const L = { ...LIGHT, ...activeMap().light }; return L.shafts ? { strength: L.shafts } : null; };
 post.setShafts(world.sun, shaftsOf());
@@ -1026,7 +1028,7 @@ function step(realDt, draw = true) {
   arsenal.frame(dt);
 
   // Third person while moving; the rifle scope and binoculars go to the eye.
-  const fpBlend = Math.max(arsenal.current === 'rifle' && !arsenal.mount ? arsenal.aim : 0, arsenal.binocT ?? 0);
+  const fpBlend = Math.max(arsenal.optic ? Math.min(1, arsenal.aim / 0.45) : 0, arsenal.binocT ?? 0);   // (at the eye before the scope gets there)
   rig.update(realDt, camera, player, {
     yaw: player.yaw + arsenal.sway.yaw,
     pitch: player.pitch + arsenal.sway.pitch + arsenal.recoil,
@@ -1075,7 +1077,10 @@ function step(realDt, draw = true) {
 
   if (!draw) return;
   renderer.shadowMap.needsUpdate = (shadowFrame++ & 1) === 0;
-  if (world.tunnels?.viewing) world.tunnels.render(renderer); else post.draw();   // (crawling a tunnel: its own little scene)
+  if (world.tunnels?.viewing) world.tunnels.render(renderer); else {   // (crawling a tunnel: its own little scene)
+    post.draw();
+    scopeView.draw(realDt, arsenal.optic && !driving.vehicle ? arsenal.aim : 0, { camera, scene, arsenal, sunLight: world.sun, sunDir: world.sunDir, post, fov: arsenal.def.zoomFovs[arsenal.zoomIndex] });
+  }
   const st = stealth.state();
   const ss = search.state(), cs = carry.state(), co = player.climbOption(), cut = ai.sabotageOption(), rad = mission.radioOption();
   const td = takedown.state();
@@ -1087,7 +1092,7 @@ function step(realDt, draw = true) {
   const prompts = heal ? [heal] : throwing ? [throwing] : driving.vehicle ? [dv] : dg?.progress > 0 ? [dg] : carry.body ? [cs] : takedown.active ? [] : mg && guns.on ? [mg] : [td, cut, rad, pk, ia, ss, dg, dv, td ? null : cs, mg, co && { label: co.label, progress: 0 }].filter(Boolean);
   padOffer.f = prompts.some(p => p.label?.includes('{F}')); padOffer.e = prompts.some(p => p.label?.includes('{E}'));
   const prompt = prompts.length ? { label: fill(prompts.map(p => p.label).join('   ·   ')), progress: prompts[0].progress } : null;   // (key names: ui/glyphs.js)
-  hud.update(realDt, { camera, player, arsenal, world, fps, search: prompt, waypoint: mapView.waypoint, stealth: st, mission, hotspots, res: post.pixelRatio, items: its });
+  hud.update(realDt, { glass: scopeView.glass, camera, player, arsenal, world, fps, search: prompt, waypoint: mapView.waypoint, stealth: st, mission, hotspots, res: post.pixelRatio, items: its });
   mapView.drawMini({ player, stealth: st });
 }
 // A load the player asked for (the page was reloaded to rebuild the world from the save).
