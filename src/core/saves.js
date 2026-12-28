@@ -134,7 +134,7 @@ export class Saves {
       stealth: { wariness: stealth.wariness, alarm: stealth.alarm },
       masking: { time: masking.time, nextPlane: masking.planeT >= 0 ? masking.time + 20 : masking.nextPlane, nextBarrage: masking.nextBarrage, generatorOn: masking.generatorOn },
       tank: tank ? { alive: tank.alive, turretYaw: tank.turretYaw } : null,
-      fires: explosions.fires.map(f => ({ at: v3(f.at), t: f.t })),
+      fires: explosions.fires.map(f => ({ at: v3(f.at), t: f.t, size: f.size })),
       mission: { time: mission.time, stats: { ...mission.stats }, objectives: mission.objectives.map(o => ({ id: o.id, done: o.done, hidden: !!o.hidden, way: o.way })), flags: { ...mission.flags }, state: mission.def.save?.(mission) ?? null },
       papers: search.papers,
       loadout: this.g.arsenal.loadout ?? null,
@@ -225,7 +225,7 @@ export class Saves {
       if (!d.tank.alive && tank.alive) { const cb = tank.onDestroyed; tank.onDestroyed = null; tank.destroyed(); tank.onDestroyed = cb; }
       if (!tank.hotspot?.turretBlown) { tank.turretYaw = d.tank.turretYaw; tank.turretPivot.rotation.y = tank.turretYaw; }
     }
-    for (const f of d.fires ?? []) explosions.fires.push({ at: toV(f.at), t: f.t, emitT: 0 });
+    for (const f of d.fires ?? []) explosions.fires.push({ at: toV(f.at), t: f.t, emitT: 0, size: f.size });
 
     // Alarm, siren, wariness, masking timers.
     Object.assign(ai.alarm, { on: d.ai.alarm.on, working: d.ai.alarm.working, knownDead: d.ai.alarm.knownDead, count: d.ai.alarm.count, quietT: d.ai.alarm.quietT, reinforceT: d.ai.alarm.reinforceT ?? undefined, runner: null });

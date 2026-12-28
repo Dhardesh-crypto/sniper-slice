@@ -1,16 +1,15 @@
 // Pooled sprite puffs for impacts: dust on ground/walls, red mist on body hits.
 import * as THREE from 'three';
 
+// A glow: bright in the middle, falling off so steeply that even ten times too bright it has no rim.
 function softDot() {
   const c = document.createElement('canvas');
-  c.width = c.height = 64;
+  c.width = c.height = 128;
   const g = c.getContext('2d');
-  const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  grd.addColorStop(0, 'rgba(255,255,255,1)');
-  grd.addColorStop(0.5, 'rgba(255,255,255,0.5)');
-  grd.addColorStop(1, 'rgba(255,255,255,0)');
+  const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  for (let i = 0; i <= 12; i++) { const r = i / 12; grd.addColorStop(r, `rgba(255,255,255,${(Math.exp(-5 * r * r) * (1 - r) ** 1.5).toFixed(4)})`); }
   g.fillStyle = grd;
-  g.fillRect(0, 0, 64, 64);
+  g.fillRect(0, 0, 128, 128);
   return new THREE.CanvasTexture(c);
 }
 
@@ -35,7 +34,7 @@ function puff() {
 const _UP = new THREE.Vector3(0, 1, 0), _pale = new THREE.Color(0xa89f8c);
 export class Particles {
   constructor(scene, size = 96) {
-    const tex = puff();
+    const tex = this.puff = puff(); this.dot = softDot();
     this.pool = [];
     for (let i = 0; i < size; i++) {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: true }));
@@ -56,13 +55,14 @@ export class Particles {
 
   // glow: additive (fire, flashes, sparks), otherwise ordinary see-through puffs.
   // heat: brightness multiplier for glowing ones (above 1 the bloom picks it up).
-  emit(point, normal, { color, count, speed, size, life, grow = 2, gravity = -1, glow = false, heat = 1, alpha = 0.85 }) {
+  emit(point, normal, { color, count, speed, size, life, grow = 2, gravity = -1, glow = false, heat = 1, alpha = 0.85, soft = false }) {
     for (let i = 0; i < count; i++) {
       const s = this.pool[this.next];
       this.next = (this.next + 1) % this.pool.length;
       s.visible = true;
       s.material.color.set(color).multiplyScalar(heat);
       s.material.opacity = 0.9;
+      s.material.map = soft ? this.dot : this.puff;      // (soft: a round glow, for a flash so bright a puff's square would show)
       s.material.rotation = Math.random() * Math.PI * 2;
       s.material.blending = glow ? THREE.AdditiveBlending : THREE.NormalBlending;
       s.userData.glow = glow;

@@ -196,7 +196,7 @@ if (!new URLSearchParams(location.search).has('oldfire')) fx.flip = new Flipbook
   const r = seeded(runSeed ^ 0x3171d), [lo, hi] = { mist: [0.4, 1.6], dusk: [0.8, 3], overcast: [2, 5], rain: [3, 7], storm: [6, 11] }[conditions.kind] ?? [1, 5.5];
   world.windAngle = r() * Math.PI * 2; world.windBase = lo + (hi - lo) * r(); world.updateWind();
 }
-fx.wind = world.wind; fx.snow = !!activeMap().winter; fx.wet = !!activeMap().weather?.rain;   // (puffs drift downwind; in winter the ground throws up snow)
+fx.wind = world.wind; if (fx.flip) { fx.flip.wind = world.wind; fx.flip.sunDir = world.sunDir; } fx.snow = !!activeMap().winter; fx.wet = !!activeMap().weather?.rain;   // (puffs drift downwind; in winter the ground throws up snow)
 world.barrels = new BurnBarrels({ scene, world, fx, seed: runSeed });   // fires in oil drums by the guard posts (before the guards' map is drawn)
 const flags = new Flags({ scene, world, seed: runSeed });   // pennants at the posts, to read the wind by
 const seashore = new SeaShore({ scene, world, audio, player });   // the waves on the shore, gulls over the sea

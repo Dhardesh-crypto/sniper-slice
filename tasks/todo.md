@@ -1906,6 +1906,7 @@ Reference: x.com/Leo_Elory/status/2136931844734251487. One vineyard scene; every
 - [x] Soldier (v3, no pack; vineyard checked, not played by hand): new Tripo model with layered WWII sniper kit (look approved first), rigged, movements redone, dust at the feet
 - [ ] Scope: a real 3D scope the camera moves into and out of, soft dark edges, slight shift with the breath; ballistics untouched
   - [x] Built (`src/fx/scopeview.js`), checked in the vineyard; 85 unit tests pass, no measurable frame cost, not played by hand yet
-- [ ] Explosion: bigger Blender fire and smoke, flying wreckage, dust wave, black smoke that lingers, burning wrecks off the old puffs
+- [x] Explosion: a fuel fireball some 20 m across that turns to hanging black smoke, a second blast out of it, torn panels, a dust wave, a smoke column and flames on wrecks, and the cloud's shadow on the ground. Films from `tools/fire/make.mjs` (volumes marched on the GPU: a Blender simulation was tried first and came out too soft); `src/fx/flipbook.js` plays them. Three at once cost no more than the old puffs.
+  - Still on old puffs: the flamethrower, burning ground, crashed planes' trails. Grenades keep the earlier Blender fireball, with the new dust.
 - [ ] Landscape: low sun, shadows across the valley, natural colours, ground detail, motion blur
 - [ ] Frame rate before and after

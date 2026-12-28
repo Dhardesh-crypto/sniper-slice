@@ -271,7 +271,7 @@ export class Hotspots {
     if (root && this.wreckage) h.turretObj = this.wreckage.blow({ root, body, at, armored: !!h.armored, kind: root.userData.kind ?? root.userData.propKey ?? (h.armored ? 'tank' : null), size: h.armored ? 1.3 : 1 })?.turret;
     this.wreck(h);
     // The fuel goes up a moment after: a second, rolling fireball.
-    this.explosions.pending.push({ t: 0.45 + Math.random() * 0.3, run: () => this.explosions.visuals(at.clone().add(new THREE.Vector3(0, 0.8, 0)), h.armored ? 1.1 : 0.8) });
+    this.explosions.pending.push({ t: 1.1 + Math.random() * 0.5, run: () => this.explosions.visuals(at.clone().add(new THREE.Vector3((Math.random() - 0.5) * 3, 0.8, (Math.random() - 0.5) * 3)), h.armored ? 0.6 : 0.3, true) });
     const name = h.title.replace(' ENGINE', '');
     this.explosions.explode(at, { radius: h.armored ? 7.5 : 6.5, size: h.armored ? 1.5 : 1, burn: true, heavy: true, label: `${name} DESTROYED`, ...(h.blast ?? {}) });
     h.onExplode?.(h);

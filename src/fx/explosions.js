@@ -3,7 +3,9 @@
 // kill radius, hurt to you nearer than the hurt radius, a noise every guard in earshot hears,
 // and chain reactions: vehicles and placed explosives caught in the blast go off too.
 import * as THREE from 'three';
-import { activeMap } from '../world/terrain.js';
+import { activeMap, groundTint } from '../world/terrain.js';
+
+const _at = new THREE.Vector3(), _UP = new THREE.Vector3(0, 1, 0), _tint = new THREE.Color(), _PALE = new THREE.Color(0xa89f8c);
 
 export class Explosions {
   constructor({ scene, world, player, stealth, audio, fx, hud, arsenal }) {
@@ -26,8 +28,8 @@ export class Explosions {
   // noise: how far guards hear it; burn: leave a smoke column; heavy: can wreck armour (satchel, shell).
   // chain: how close an engine must be to be set off (default: the kill radius, at most 4 m).
   explode(at, { radius = 6.5, hurt = 12, size = 1, noise = 200, burn = false, heavy = false, label = null, by = 'player', chain = null } = {}) {
-    this.visuals(at, size);
-    if (burn) this.fires.push({ at: at.clone(), t: 75, emitT: 0 });
+    this.visuals(at, size, burn);
+    if (burn) this.fires.push({ at: at.clone(), t: 75, emitT: 0, size: Math.min(1.7, 0.6 + 0.4 * size) });
     const d = this.player.pos.distanceTo(at);
     this.audio.explosion(d, size >= 1.2 || burn);
     this.arsenal.shake = Math.max(this.arsenal.shake ?? 0, Math.max(0, 1.5 * size - d / 60));
@@ -68,36 +70,40 @@ export class Explosions {
     return kills;
   }
 
-  // What a blast looks like: a white-hot flash that lights everything around, a glowing
-  // fireball that rolls upward into black smoke, sparks and dirt flung out, a ring of dust
-  // racing along the ground, a column of grey smoke, and a scorch mark left behind.
-  visuals(at, size) {
-    const up = new THREE.Vector3(0, 1, 0), fx = this.fx;
-    const ground = this.world.groundAt(at.x, at.z), low = at.y - ground < 1.2;
-    fx.emit(at, up, { color: 0xfff4d8, count: 4, speed: 2 * size, size: 4.5 * size, life: 0.14, grow: 1.5, gravity: 0, glow: true, heat: 14 });  // the flash
-    const film = fx.flip?.blast(at, size);    // the simulated fireball and its smoke (fx/flipbook.js); without it, puffs
+  // What a blast looks like: a white-hot flash that bleaches everything around, a fireball that boils
+  // over into black smoke, sparks and dirt flung out, dust racing along the ground, and a scorch mark.
+  // fuel: petrol and paint going up (vehicles, dumps): the big rolling one, whose smoke hangs.
+  visuals(at, size, fuel = false) {
+    const up = new THREE.Vector3(0, 1, 0), fx = this.fx, eye = this.player.pos;
+    const ground = this.world.groundAt(at.x, at.z), low = at.y - ground < (fuel ? 4 : 1.2);
+    const big = fuel && fx.flip?.fuel(_at.copy(at).setY(low ? ground : at.y), 0.45 + 0.4 * size, eye);
+    fx.emit(big ? _at.copy(at).setY(at.y + 2.5) : at, up, { color: 0xfff4d8, count: big ? 3 : 4, speed: 2 * size, size: (big ? 17 : 7) * size, life: 0.14, grow: 1.5, gravity: 0, glow: true, heat: big ? 10 : 14, soft: true });  // the flash
+    const film = big || fx.flip?.blast(at, size);    // the fireball and its smoke (fx/flipbook.js); without it, puffs
     if (!film) {
     fx.emit(at, up, { color: 0xffa040, count: 16, speed: 6 * size, size: 2.6 * size, life: 0.55, grow: 2.0, gravity: 3, glow: true, heat: 5 });   // fireball
     fx.emit(at, up, { color: 0xff5a14, count: 12, speed: 4 * size, size: 2.0 * size, life: 0.95, grow: 2.4, gravity: 4, glow: true, heat: 2.5 }); // rolling flames
-    fx.emit(at, up, { color: 0xffd27a, count: 22, speed: 22 * size, size: 0.09, life: 0.7, grow: 0.5, gravity: -9.8, glow: true, heat: 8 });   // sparks
     fx.emit(at, up, { color: 0x14110e, count: 18, speed: 9 * size, size: 2.4 * size, life: 4, grow: 3.2, gravity: 2.4 });                        // black billows
     }
+    if (!film || big) fx.emit(at, up, { color: 0xffd27a, count: 22, speed: 22 * size, size: 0.09, life: 0.7, grow: 0.5, gravity: -9.8, glow: true, heat: 8 });   // sparks
     fx.emit(at, up, { color: 0x3a3127, count: 24, speed: 16 * size, size: 0.2, life: 1.8, grow: 1, gravity: -9.8 });                             // dirt and debris
-    fx.emit(at, up, { color: 0x5d5850, count: film ? 3 : 12, speed: 3 * size, size: 3 * size, life: 9, grow: 4.5, gravity: 1.3 });                          // grey smoke column
+    if (!big) fx.emit(at, up, { color: 0x5d5850, count: film ? 3 : 12, speed: 3 * size, size: 3 * size, life: 9, grow: 4.5, gravity: 1.3 });                          // grey smoke column
     if (low) {
       // A ring of dust racing out along the ground.
       const p = at.clone(); p.y = ground + 0.3;
-      for (let i = 0; i < 14; i++) {
+      _tint.copy(_PALE); groundTint(at.x, at.z, _tint);
+      const rolls = fx.flip?.dust(_at.copy(p).setY(ground), Math.min(2, 0.55 + 0.45 * size), fuel ? 9 : 6, _tint.lerp(_PALE, 0.4), eye);
+      if (!rolls) for (let i = 0; i < 14; i++) {
         const a = i / 14 * Math.PI * 2;
         fx.emit(p, new THREE.Vector3(Math.cos(a), 0.05, Math.sin(a)), { color: 0x9c8b6c, count: 1, speed: 11 * size, size: 1.4 * size, life: 2.2, grow: 4, gravity: 0.2 });
       }
       this.scorch(p, size);
     }
     const light = this.lights.find(l => !this.flashes.some(f => f.light === l)) ?? this.lights[0];
-    light.position.copy(at).y += 0.8;
+    light.position.copy(at).y += big ? 3 : 0.8;
+    light.distance = big ? 30 + 20 * size : 30;
     light.color.setHex(0xffb060);
     this.flashes = this.flashes.filter(f => f.light !== light);
-    this.flashes.push({ light, t: 0, peak: 60 * size * size });
+    this.flashes.push({ light, t: 0, peak: big ? 700 * size : 60 * size * size, glow: big ? 70 * size : 0 });   // (glow: the fireball's own light, a second long)
   }
 
   scorch(at, size) {
@@ -118,6 +124,31 @@ export class Explosions {
     s.t = 60;
   }
 
+  // Burning wrecks: the nearest few have a real column of smoke over real flames (fx/flipbook.js),
+  // which come up as the first fireball lifts away; the rest, and every one without the films, puffs.
+  burn(dt) {
+    const flip = this.fx.flip?.ready.plume ? this.fx.flip : null, eye = this.player.pos;
+    const near = flip ? [...this.fires].sort((a, b) => a.at.distanceToSquared(eye) - b.at.distanceToSquared(eye)).slice(0, 4) : [];
+    for (const f of this.fires) {
+      f.t -= dt;
+      const age = 75 - f.t;
+      if (f.column && (f.t <= 0 || !near.includes(f))) { f.column.stop(); f.column = null; }
+      if (near.includes(f) && f.t > 0) {
+        const foot = _at.copy(f.at), g = this.world.groundAt(foot.x, foot.z);
+        if (foot.y - g < 4) foot.y = g;
+        f.column ??= flip.column(foot, f.size ?? 1, eye);
+        f.column?.tend(Math.min(1, Math.max(0, age - 1.5) / 4, f.t / 18) * 0.95, Math.min(1, Math.max(0, age - 0.8) / 1.5, Math.max(0, f.t - 14) / 20));
+        if (f.column) continue;
+      }
+      f.emitT -= dt;
+      if (f.t > 0 && f.emitT <= 0) {
+        f.emitT = 0.3;
+        this.fx.emit(f.at, _UP, { color: 0x262320, count: 1, speed: 2, size: 1.6, life: 7, grow: 4, gravity: 0.8 });
+        if (f.t > 30) this.fx.emit(f.at, _UP, { color: 0xff7a28, count: 1, speed: 1.5, size: 0.7, life: 0.5, grow: 1.5, gravity: 2 });
+      }
+    }
+  }
+
   // Walls stop a blast: is there nothing solid between the blast and `p`?
   clear(at, p) {
     const from = at.clone().add(new THREE.Vector3(0, 0.4, 0));
@@ -128,8 +159,9 @@ export class Explosions {
   tick(dt) {
     for (const f of this.flashes) {
       f.t += dt;
-      f.light.intensity = f.peak * Math.exp(-f.t / 0.07);
-      if (f.t > 0.4) { f.light.intensity = 0; f.done = true; }
+      f.light.intensity = f.peak * Math.exp(-f.t / 0.07) + f.glow * Math.max(0, 1 - f.t / 1.2);
+      if (f.glow && f.t > 0.12) f.light.color.setHex(0xff8a3c);
+      if (f.t > (f.glow ? 1.2 : 0.4)) { f.light.intensity = 0; f.done = true; }
     }
     this.flashes = this.flashes.filter(f => !f.done);
     for (const s of this.scorches) {
@@ -138,15 +170,7 @@ export class Explosions {
       s.mesh.material.opacity = Math.min(0.75, s.t / 20);
       if (s.t <= 0) s.mesh.visible = false;
     }
-    for (const f of this.fires) {
-      f.t -= dt;
-      f.emitT -= dt;
-      if (f.t > 0 && f.emitT <= 0) {
-        f.emitT = 0.3;
-        this.fx.emit(f.at, new THREE.Vector3(0, 1, 0), { color: 0x262320, count: 1, speed: 2, size: 1.6, life: 7, grow: 4, gravity: 0.8 });
-        if (f.t > 30) this.fx.emit(f.at, new THREE.Vector3(0, 1, 0), { color: 0xff7a28, count: 1, speed: 1.5, size: 0.7, life: 0.5, grow: 1.5, gravity: 2 });
-      }
-    }
+    this.burn(dt);
     this.fires = this.fires.filter(f => f.t > 0);
     // Between flashes the same two lights are the nearest wrecks' fires: an orange flicker on the
     // ground and walls round them, strong at dusk, faint by day, dying down as the fire does.

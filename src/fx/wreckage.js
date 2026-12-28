@@ -15,6 +15,7 @@ export class Wreckage {
     Object.assign(this, { scene, world, fx });
     this.pieces = [];
     this.heaves = [];
+    this.scraps = new THREE.MeshStandardMaterial({ color: 0x5a4636, roughness: 0.75, metalness: 0.5, side: THREE.DoubleSide });
     this.rubber = new THREE.MeshStandardMaterial({ color: 0x171513, roughness: 0.95 });
   }
 
@@ -32,15 +33,18 @@ export class Wreckage {
     const src = Array.isArray(body?.material) ? body.material[0] : body?.material;
     const paint = src?.isMaterial ? cloneMat(src) : new THREE.MeshStandardMaterial({ color: 0x4a4a40 });
     paint.color?.setRGB(0.13, 0.12, 0.11);   // (scorched; a set level: some models' colours run past white under the texture)
-    paint.roughness = 1; paint.metalness = 0.2;
+    paint.roughness = 1; paint.metalness = 0.2; paint.side = THREE.DoubleSide;
+    const scraps = this.scraps;                   // (some keep their paint, some are bare rusted metal)
     // Panels and chunks, more off a bigger vehicle.
     const n = Math.round(THREE.MathUtils.clamp(span * 3, 10, 24) * (armored ? 0.7 : 1));
     for (let i = 0; i < n; i++) {
-      const plate = Math.random() < 0.6;
+      const plate = Math.random() < 0.7;
       const s = (0.15 + Math.random() * 0.35) * Math.min(1.6, span / 4);
-      const geo = plate ? new THREE.BoxGeometry(s * (1 + Math.random()), 0.03 + Math.random() * 0.03, s * (0.6 + Math.random())) : new THREE.BoxGeometry(s, s * (0.5 + Math.random() * 0.5), s * (0.6 + Math.random() * 0.6));
+      const geo = plate ? tornPanel(s * 2 * (0.7 + Math.random() * 0.6), s * (0.9 + Math.random() * 0.8)) : Math.random() < 0.5
+        ? new THREE.BoxGeometry(0.05 + Math.random() * 0.05, 0.05, s * (2 + Math.random() * 2))                                  // a strut
+        : new THREE.IcosahedronGeometry(s * 0.35, 0).scale(1, 0.6 + Math.random() * 0.4, 1.3);                                  // a lump
       const from = new THREE.Vector3(bb.min.x + Math.random() * dims.x, centre.y + Math.random() * dims.y * 0.5, bb.min.z + Math.random() * dims.z);
-      this.throw(new THREE.Mesh(geo, paint), from, at, armored ? 0.8 : 1.15, Math.random() < 0.45);
+      this.throw(new THREE.Mesh(geo, plate && Math.random() < 0.35 ? scraps : paint), from, at, armored ? 0.8 : 1.15, i < 5);
     }
     // A wheel or two off anything that runs on them.
     if (kind && WHEELED.has(kind)) {
@@ -48,7 +52,7 @@ export class Wreckage {
       for (let i = 0; i < 1 + Math.floor(Math.random() * 2); i++) {
         const wheel = new THREE.Mesh(new THREE.CylinderGeometry(r, r, r * 0.6, 14).rotateZ(Math.PI / 2), this.rubber);
         const from = new THREE.Vector3(bb.min.x + Math.random() * dims.x, bb.min.y + r, Math.random() < 0.5 ? bb.min.z + 0.5 : bb.max.z - 0.5);
-        this.throw(wheel, from, at, 0.9, false);
+        this.throw(wheel, from, at, 0.9, false).wheel = r;
       }
     }
     // A tank's turret: blown off its ring, up and over, down beside the hull.
@@ -66,7 +70,7 @@ export class Wreckage {
     // The vehicle itself: heaved up and tipped, slammed back down a little askew.
     const axis = new THREE.Vector3(centre.z - at.z, 0, at.x - centre.x);
     if (axis.lengthSq() < 0.01) axis.set(Math.random() - 0.5, 0, Math.random() - 0.5);
-    this.heaves.push({ root, base: root.position.clone(), quat: root.quaternion.clone(), axis: axis.normalize(), t: 0, lift: (armored ? 1.2 : 4.5) * size, tip: (armored ? 0.08 : 0.32) * (0.7 + Math.random() * 0.6), rest: (armored ? 0.02 : 0.06) * (Math.random() < 0.5 ? -1 : 1) });
+    this.heaves.push({ root, base: root.position.clone(), quat: root.quaternion.clone(), axis: axis.normalize(), t: 0, lift: (armored ? 1.2 : 5.5) * size, tip: (armored ? 0.08 : 0.42) * (0.7 + Math.random() * 0.6), rest: (armored ? 0.02 : 0.06) * (Math.random() < 0.5 ? -1 : 1) });
     return { turret };
   }
 
@@ -79,7 +83,7 @@ export class Wreckage {
     if (out.lengthSq() < 0.01) out.set(Math.random() - 0.5, 0, Math.random() - 0.5);
     out.normalize().applyAxisAngle(UP, (Math.random() - 0.5) * 0.8);
     const vel = out.multiplyScalar((3 + Math.random() * 7) * power).setY((4.5 + Math.random() * 7) * power);
-    this.add({ mesh, vel, spin: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(), rate: 6 + Math.random() * 10, half: 0.05, burn: burning ? 5 + Math.random() * 6 : 0 });
+    return this.add({ mesh, vel, spin: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(), rate: 6 + Math.random() * 10, half: 0.05, burn: burning ? 8 + Math.random() * 14 : 0 });
   }
 
   add(p) {
@@ -87,19 +91,22 @@ export class Wreckage {
     this.pieces.push(p);
     if (this.pieces.length > MAX_PIECES) {
       const old = this.pieces.shift();
-      if (!old.heavy) { old.mesh.removeFromParent(); old.mesh.geometry.dispose?.(); }
+      if (!old.heavy) { old.flame?.stop(); old.mesh.removeFromParent(); old.mesh.geometry.dispose?.(); }
     }
+    return p;
   }
 
   tick(dt) {
     for (const p of this.pieces) {
       if (p.burn > 0) {
         p.burn -= dt;
+        if (p.rest && !p.flame && !p.heavy && this.fx.flip) p.flame = this.fx.flip.flame(p.mesh.position, 0.8 + Math.random() * 0.7);
+        if (p.flame) { p.flame.set(p.mesh.position, Math.min(1, p.burn / 2)); if (p.burn <= 0) { p.flame.stop(); p.flame = null; } }
         if ((p.trailT -= dt) <= 0) {
-          p.trailT = p.rest ? 0.25 : 0.05;
+          p.trailT = p.rest ? 0.25 : Math.min(0.08, 0.45 / p.vel.length());   // (a puff every half metre: a trail, not a string of beads)
           const at = p.mesh.position;
-          if (p.rest) this.fx.emit(at, UP, { color: 0xff7a2a, count: 1, speed: 0.6, size: 0.35, life: 0.5, grow: 1.5, gravity: -1, glow: true, heat: 3 });
-          this.fx.emit(at, UP, { color: 0x1d1a17, count: 1, speed: p.rest ? 0.8 : 0.2, size: p.rest ? 0.6 : 0.4, life: p.rest ? 2.5 : 1.4, grow: 3, gravity: 0.8 });
+          if (p.rest && !p.flame) this.fx.emit(at, UP, { color: 0xff7a2a, count: 1, speed: 0.6, size: 0.35, life: 0.5, grow: 1.5, gravity: -1, glow: true, heat: 3 });
+          this.fx.emit(at, UP, { color: 0x1d1a17, count: 1, speed: p.rest ? 0.8 : 0.2, size: p.rest ? 0.6 : 0.55, life: p.rest ? 2.5 : 1, grow: p.rest ? 3 : 2.4, gravity: 0.8, alpha: p.rest ? 0.5 : 0.35 });
         }
       }
       if (p.rest) continue;
@@ -118,6 +125,7 @@ export class Wreckage {
           p.rest = true;
           const e = new THREE.Euler().setFromQuaternion(m.quaternion);
           m.rotation.set(Math.round(e.x / (Math.PI / 2)) * Math.PI / 2, e.y, Math.round(e.z / (Math.PI / 2)) * Math.PI / 2);
+          if (p.wheel) { m.rotation.set(0, e.y, Math.PI / 2); m.position.y += p.wheel * 0.3 - p.half; }   // (a wheel lies on its side)
           if (p.heavy) this.fx.emit(m.position, UP, { color: 0x8a7a62, count: 10, speed: 4, size: 1.2, life: 1.6, grow: 3, gravity: 0.5 });   // (the turret lands: dust)
         }
       }
@@ -136,6 +144,19 @@ export class Wreckage {
     }
     this.heaves = this.heaves.filter(h => !h.done || h.keep);
   }
+}
+
+// A piece of bodywork: a sheet with a ragged outline, bent and buckled.
+function tornPanel(w, h) {
+  const g = new THREE.PlaneGeometry(w, h, 4, 3), p = g.attributes.position, fold = (Math.random() - 0.5) * 1.6, k = Math.random() * 6;
+  for (let i = 0; i < p.count; i++) {
+    let x = p.getX(i), y = p.getY(i);
+    const rim = Math.max(Math.abs(x) / w, Math.abs(y) / h) > 0.49 ? 1 : 0;
+    x *= 1 - rim * Math.random() * 0.45; y *= 1 - rim * Math.random() * 0.45;
+    p.setXYZ(i, x, y, fold * x * x / w + 0.12 * h * Math.sin(k + 5 * x / w + 3 * y / h) + (Math.random() - 0.5) * 0.05 * h);
+  }
+  g.rotateX(-Math.PI / 2); g.computeVertexNormals();
+  return g;
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
