@@ -1921,3 +1921,9 @@ Reference: x.com/Leo_Elory/status/2136931844734251487. One vineyard scene; every
 - [x] Each region's natural colours: `src/world/looks.js` (ground, soil, grass, crowns, bushes).
 - [x] Found on the way: ground photos striped on steep slopes (blurred there), cliffs now textured from the side, far patches of dry grass drawn as black blots by the AO (the vineyard's too).
 - Checked: 85 tests, all nine missions in the smoke test on the build, pictures in clear weather for all, and rain, dusk, winter and sunbreak for some. Frame cost about 2 to 6 ms more. Not played by hand.
+
+## 28 December 2026: the player's gaits from recordings of real people (branch recorded-gaits, not live)
+
+- [x] The same recordings as the model workshop's editor: CMU 02_01 (walk) and 09_01 (its run, 3.3 m/s on his legs: the jog), Quaternius' Sprint_Loop (steps shortened to 6.7 m/s). `tools/mocap-gaits.mjs` replaces make-gaits.mjs, whose strides were calculated.
+- [ ] Not the crouch: the editor's is a 0.6 m/s sneak, he crouch-walks at 1.8 m/s; the old clip stays.
+- Checked: tests, smoke on two missions, old and new filmed side by side, walk to sprint to stop on the stick. Not played by hand; guards keep their own gaits.
