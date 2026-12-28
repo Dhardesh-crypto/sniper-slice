@@ -232,7 +232,7 @@ const photoOf = (key, style) => {
   return key === 'concrete' ? null : key;
 };
 export async function usePhotoTextures(scene, style = null) {
-  const T = textures(), loader = new THREE.ImageLoader(), sources = new Set();
+  const T = textures(), loader = new THREE.ImageLoader(), sources = new Set(), photos = [];
   const load = (f) => loader.loadAsync(asset(`textures/${f}.jpg`)).catch(() => null);
   await Promise.all(Object.keys(T).map(async (key) => {
     // The map's own walls first (its region's stone, plaster, concrete: tools/skins/style-textures.py).
@@ -242,12 +242,16 @@ export async function usePhotoTextures(scene, style = null) {
     const hg = height.getContext('2d');
     hg.filter = 'grayscale(1)';
     hg.drawImage(img, 0, 0, SIZE, SIZE);
-    const { map, normalMap } = T[key];
-    map.image = img;
-    normalMap.image = normalFromHeight(height, PHOTO_NORMALS[key] ?? 1.5);
-    for (const t of [map, normalMap]) { t.needsUpdate = true; sources.add(t.source); }
+    photos.push([T[key].map, img], [T[key].normalMap, normalFromHeight(height, PHOTO_NORMALS[key] ?? 1.5)]);
   }));
+  // All swapped in one go, with nothing drawn in between. A texture that was already on the graphics
+  // chip (the valley's shadow draws the scene while it loads) has its room fixed at the drawn one's
+  // size and would refuse the photo: it and every copy is let go first (28 Dec 2026).
+  const all = new Set();
+  for (const [t, image] of photos) { t.image = image; sources.add(t.source); all.add(t); }
   scene.traverse((o) => {
-    for (const m of [o.material].flat()) for (const k of ['map', 'normalMap']) if (m?.[k] && sources.has(m[k].source)) m[k].needsUpdate = true;
+    for (const m of [o.material].flat()) for (const k of ['map', 'normalMap']) if (m?.[k] && sources.has(m[k].source)) all.add(m[k]);
   });
+  for (const t of all) t.dispose();
+  for (const t of all) t.needsUpdate = true;
 }

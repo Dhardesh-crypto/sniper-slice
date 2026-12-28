@@ -1912,4 +1912,5 @@ Reference: x.com/Leo_Elory/status/2136931844734251487. One vineyard scene; every
   - Shadows of hills, woods and houses at any distance (`world/farshadow.js`: one picture of the valley from the sun), cloud shadows, dry grass and bare earth, light through leaves, motion blur (`fx/motionblur.js`, switch in Settings). Only the vineyard in clear weather has the new light (`softLight` for the rest).
   - Cost 3–4 ms a frame at 1600×900 (16.6 → 20.2 on the hill, 15.8 → 18.7 in the yard); load time the same.
   - Other missions went white at first (an empty shadow slot): fixed, and `tools/smoke.mjs` now fails on WebGL errors.
-- [ ] Frame rate before and after
+- [x] Frame rate before and after (above)
+- [x] The user said yes: merged to main and deployed, 28 December 2026. The live check found the ground's photo refused by the graphics chip (its drawn texture was uploaded early by the valley's shadow): fixed in `usePhotoTextures`, the smoke test now also fails on that, all nine missions clean on the graphics chip.

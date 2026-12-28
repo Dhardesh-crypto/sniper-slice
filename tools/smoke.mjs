@@ -132,10 +132,11 @@ for (const id of MISSIONS) {
     .map(e => e.params.exceptionDetails?.exception?.description?.split('\n')[0] ?? e.params.args?.map(a => a.value ?? a.description).join(' ') ?? e.params.entry?.text);
   const bad = events.filter(e => e.method === 'Network.responseReceived' && e.params.response.status >= 400).map(e => `${e.params.response.status} ${e.params.response.url.replace(base, '')}`)
     .concat(events.filter(e => e.method === 'Network.loadingFailed' && !e.params.canceled).map(e => `failed ${e.params.errorText}`));
-  // A draw the graphics chip refuses is silent in the console, and leaves the map white (28 Dec 2026).
+  // A draw the graphics chip refuses is silent in the console, and leaves the map white; a texture it
+  // refuses while loading keeps its old picture (28 Dec 2026).
   if (!err) {
-    const gl = await evaluate(`(() => { const g = game, gl = g.renderer.getContext(); for (let i = 0; i < 20 && gl.getError(); i++); g.advance(1 / 60); return gl.getError(); })()`, 60000).catch(() => 0);
-    if (gl) errors.push(`WebGL error ${gl}: a draw was refused`);
+    const gl = await evaluate(`(() => { const g = game, gl = g.renderer.getContext(); const load = gl.getError(); for (let i = 0; i < 20 && gl.getError(); i++); g.advance(1 / 60); return gl.getError() || load; })()`, 60000).catch(() => 0);
+    if (gl) errors.push(`WebGL error ${gl}: a draw or a texture was refused`);
   }
   if (err || errors.length || bad.length || res?.missed?.length) failed = true;
   report.push({ id, ...(res ?? {}), error: err, errors: [...new Set(errors)].slice(0, 5), requests: [...new Set(bad)].slice(0, 5) });
