@@ -125,7 +125,7 @@ weak spots · `src/weapons` ballistics and the rifle · `src/player` movement, c
 `src/stealth` noise, sight and masking · `src/ai` nav grid and guard behaviour ·
 `src/mission` objectives and score · `src/ui` HUD and map · `tasks/` plan and notes.
 
-The player's walk and jog are recordings from the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu; created with funding from NSF EIA-0196217), his sprint from Quaternius' Universal Animation Library (CC0), fitted to his skeleton by `tools/mocap-gaits.mjs`.
+The player's walk, jog and crouched walk are made from recordings from the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu; created with funding from NSF EIA-0196217), his sprint from Quaternius' Universal Animation Library (CC0), fitted to his skeleton by `tools/mocap-gaits.mjs`.
 
 Characters and the rifle were generated with Higgsfield (Meshy); `npm run models` prepares them
 from the raw downloads in `models-src/` (not in the repository) into `public/models/`.

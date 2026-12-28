@@ -29,7 +29,7 @@ const CLIP_FILES = {
   search: 'anim_search', kneelWork: 'anim_kneel_work',                     // searching a body; bandaging, repairs
   hitReact: 'anim_hit_react', lookAround: 'anim_look_around',              // a guard hit; a guard searching
   surrender: 'anim_surrender', duckCover: 'anim_duck_cover', dragBody: 'anim_drag_body',   // hands up; a blast close by; a wounded man hauled out of the open
-  playerWalk: 'anim_player_walk', playerJog: 'anim_player_jog', playerRun: 'anim_player_run',   // the player's own, on his own skeleton (tools/mocap-gaits.mjs)
+  playerWalk: 'anim_player_walk', playerJog: 'anim_player_jog', playerRun: 'anim_player_run', playerCrouch: 'anim_player_crouch',   // the player's own, on his own skeleton (tools/mocap-gaits.mjs)
   walkFree: 'anim_walk_free', jog: 'anim_jog', run: 'anim_run',            // the player's gaits with the rifle on his back, arms swinging (Kimodo, tools/loop-gait.mjs)
 };
 // Arm bones driven by the "holding a rifle" layer instead of the base clip.

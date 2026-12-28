@@ -1,4 +1,4 @@
-// The player's walk, jog and sprint, from recordings of real people put onto his own skeleton.
+// The player's walk, jog, sprint and crouched walk, from recordings of real people put onto his own skeleton.
 // Run: node tools/mocap-gaits.mjs <folder with the takes below> [clip …]   → models-src/anim_player_<clip>.glb
 //      then node tools/prepare-models.mjs anim_player_<clip>.glb
 // Takes: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), free for any use,
@@ -18,10 +18,13 @@ const RIG = 'models-src/player_sniper.glb', FPS = 60, D = Math.PI / 180;
 // from/to: the part of the take (s) to find a stride in. min/max: how long a stride may be (s).
 // warp: the steps made longer or shorter for the speed the game needs (the feet's reach, nothing else).
 // lean: the trunk tipped this much further forward (degrees). apart: each foot this much further out (m): his hips are wider.
+// low/back: the hips this much lower and further back (m), the legs bending to it; tilt: the pelvis tipped forward (degrees).
+// (The crouch is the recorded walk bent low: a recorded sneak does 0.6 m/s, he does 1.8. characters.js lowerBody sinks him the last 10 cm.)
 const CLIPS = {
   walk: { take: '02_01', from: 0.1, to: 2.8, min: 0.8, max: 1.4, warp: 1.2, lean: 4, apart: 0.018 },
   jog: { take: '09_01', from: 0.05, to: 1.2, min: 0.45, max: 0.85, apart: 0.01 },
   run: { take: 'UAL1.glb', loop: 'Sprint_Loop', warp: 0.8, lean: -11, apart: 0.005 },
+  crouch: { take: '02_01', from: 0.1, to: 2.8, min: 0.8, max: 1.4, warp: 1.25, lean: 46, tilt: 14, low: 0.15, back: 0.07, apart: 0.055 },
 };
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion();
 const AX = V(1, 0, 0), AY = V(0, 1, 0), SIDES = ['Left', 'Right'];      // model space: left +x, up +y, forward +z
@@ -102,7 +105,7 @@ async function make(name) {
     foot[s] = S.map((P, i) => { const q = sole[s][i], h = back.clone().applyQuaternion(q), b = ball[s].clone().applyQuaternion(q); return { p: P[s + 'Foot'].p.clone(), low: Math.min(h.y, b.y), toe: b.y <= h.y, h, b }; });
   }
   // The ground is where the soles lie longest; a sole near it, moving back with it, bears weight.
-  const heights = SIDES.flatMap(s => foot[s].map(f => f.p.y + f.low)).sort((x, y) => x - y), ground = heights[Math.round(heights.length * (name === 'walk' ? 0.3 : 0.1))];
+  const heights = SIDES.flatMap(s => foot[s].map(f => f.p.y + f.low)).sort((x, y) => x - y), ground = heights[Math.round(heights.length * (c.take === '02_01' ? 0.3 : 0.1))];
   const stat = {};
   for (const s of SIDES) {
     const F = foot[s], at = i => F[(i + L) % L], pt = i => at(i).p.z + (at(i).toe ? at(i).b.z : at(i).h.z);
@@ -123,8 +126,8 @@ async function make(name) {
   const hinge = (u, l, side) => { const x = V().crossVectors(u, l), bend = x.length() / (u.length() * l.length()); return side.clone().lerp(x.normalize(), smooth((bend - 0.1) / 0.3)).normalize(); };   // (a straight limb has none of its own)
   for (let i = 0; i <= L; i++) {
     const n = (first + i) % L, P = S[n], out = {};
-    setWorld('Hips', P.Hips.q.clone().multiply(rest.Hips.q));
-    const want = P.LeftUpLeg.p.clone().add(P.RightUpLeg.p).multiplyScalar(0.5); want.y -= ground;
+    setWorld('Hips', Q().setFromAxisAngle(AX, (c.tilt ?? 0) * D).multiply(P.Hips.q).multiply(rest.Hips.q));
+    const want = P.LeftUpLeg.p.clone().add(P.RightUpLeg.p).multiplyScalar(0.5); want.y -= ground + (c.low ?? 0); want.z -= c.back ?? 0;
     B.Hips.position.set(0, 0, 0); B.Hips.updateMatrixWorld(true);
     B.Hips.position.copy(want.sub(B.LeftUpLeg.getWorldPosition(V()).add(B.RightUpLeg.getWorldPosition(V())).multiplyScalar(0.5)).divideScalar(0.01)); B.Hips.updateMatrixWorld(true);
     for (const s of SIDES) {
