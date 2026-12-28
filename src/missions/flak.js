@@ -10,6 +10,7 @@
 // sandbagged pits round the command post, 2 cm guns on the flanks, the ammunition bunker, the
 // crew's dugouts, a searchlight. Tunnels: from a shell-hole by the ruined farmhouse under the
 // wire to the back of the trench line; and from the ammunition bunker out to the woods east.
+import { LOOKS } from '../world/looks.js';
 import * as THREE from 'three';
 import { compose, plateau, cliffBand, quarry, sunkenLane } from '../world/landforms.js';
 import { buildCover } from '../world/cover.js';
@@ -83,7 +84,10 @@ const map = {
     [-104, 188, 4.5], [-12, 182, 4], [62, 186, 4.5], [122, 198, 5], [172, 184, 4], [-192, 188, 4.5], [92, 232, 4.5], [-72, 240, 4], [10, 250, 4.5], [150, 240, 4]] },   // the ground the war left (terrain.js)
   wallStyle: 'apennine',                 // its walls' photographs (public/textures/styles/)
   // Late autumn in the foothills: a low, pale sun through haze, the far ridges blue.
-  light: { zenith: 72, azimuth: 205, sun: 0xffd9a8, sunIntensity: 2.2, turbidity: 7, rayleigh: 1.8, clouds: 0.55, hemiSky: 0xb7c3cf, hemi: 0.55, exposure: 0.9, warmth: 0.7, saturation: 1.0 },   // (grade: an Apennine ridge)
+  light: { zenith: 71, azimuth: 205, sun: 0xffe0b8, sunIntensity: 5.6, hemi: 0.42, hemiSky: 0xa8bcdc, hemiGround: 0x6e6450, env: 0.17, turbidity: 5, rayleigh: 1.8, clouds: 0.5, warmth: 0.75, saturation: 0.95, contrast: 1.12, exposure: 0.72, far: true, cloudShade: 0.65 },   // (grade: an Apennine ridge)
+  // Under cloud, in rain, mist, snow or dusk (conditions.js): the softer light those were made from.
+  softLight: { zenith: 72, azimuth: 205, sun: 0xffd9a8, sunIntensity: 2.2, turbidity: 7, rayleigh: 1.8, clouds: 0.55, hemiSky: 0xb7c3cf, hemi: 0.55, exposure: 0.9, warmth: 0.7, saturation: 1.0 },
+  look: LOOKS.limestone,
   fog: { color: 0xaab4bb, near: 220, far: 1300 },
   horizon: 'flak', music: 'flak',               // (its own far country: Apennine ridges under its own sun, tools/horizons.sh; its own score)
   animals: [['cow', FARM.x + 40, FARM.z + 30, 18, 3]],

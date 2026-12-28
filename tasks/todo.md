@@ -1914,3 +1914,10 @@ Reference: x.com/Leo_Elory/status/2136931844734251487. One vineyard scene; every
   - Other missions went white at first (an empty shadow slot): fixed, and `tools/smoke.mjs` now fails on WebGL errors.
 - [x] Frame rate before and after (above)
 - [x] The user said yes: merged to main and deployed, 28 December 2026. The live check found the ground's photo refused by the graphics chip (its drawn texture was uploaded early by the valley's shadow): fixed in `usePhotoTextures`, the smoke test now also fails on that, all nine missions clean on the graphics chip.
+
+## 28 December 2026: the vineyard's light for the other missions (branch light-missions, not live)
+
+- [x] Each its own hour: harbour, town, flak, railway (now broken cloud), bridge (early afternoon), airfield, radar; shadows over the whole map, cloud shade. The light they had is `softLight`, for the other weathers. The forest keeps its rain (calmer greens; far shadows when the sun breaks through).
+- [x] Each region's natural colours: `src/world/looks.js` (ground, soil, grass, crowns, bushes).
+- [x] Found on the way: ground photos striped on steep slopes (blurred there), cliffs now textured from the side, far patches of dry grass drawn as black blots by the AO (the vineyard's too).
+- Checked: 85 tests, all nine missions in the smoke test on the build, pictures in clear weather for all, and rain, dusk, winter and sunbreak for some. Frame cost about 2 to 6 ms more. Not played by hand.

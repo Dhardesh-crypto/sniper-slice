@@ -221,6 +221,10 @@ export function buildTerrain() {
     c.lerp(rock, smoothstep(0.28, 0.5, slope) * 0.85);                  // rock only where it's steep
     // The biome's ground (scree and snow, sand, peat, fields: biomes.js), then the map's own on top.
     if (BIOME) { _at.x = x; _at.z = z; _at.y = y; _at.slope = slope; _at.up = nrm.getY(i); _at.water = WATERS.surfaceAt(x, z); BIOME.paint?.(c, _at); }
+    if (look?.tone) {                                  // (the region's own, looks.js: greens the most, earth and stone only a little; before the map's yards and quays)
+      const [r, g, b, calm] = look.tone, l = c.r * 0.3 + c.g * 0.59 + c.b * 0.11, k = 0.2 + 0.8 * smoothstep(-0.1, 0.15, (c.g - c.r) / Math.max(c.g, 0.01));
+      c.setRGB((c.r + (l - c.r) * calm * k) * lerp(1, r, k), (c.g + (l - c.g) * calm * k) * lerp(1, g, k), (c.b + (l - c.b) * calm * k) * lerp(1, b, k));
+    }
     if (MAP.winter) _pre.copy(c);
     MAP.paint?.(c, x, z, { yard, road, mowed, rock, dirt, dry, y, slope });
     // Roads and tracks (`roads`): worn bare, a track mostly in its ruts.
@@ -260,7 +264,7 @@ export function buildTerrain() {
   const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
     vertexColors: true, roughness: 0.95, map: detail, normalMap: detailN, normalScale: new THREE.Vector2(0.6, 0.6),
   }));
-  if (bares) dryLand(mesh.material, geo, bares, wets);
+  if (bares) dryLand(mesh.material, geo, bares, wets, look.earth);
   else if (wets && !MAP.winter) {
     geo.setAttribute('wet', new THREE.BufferAttribute(wets, 1));
     const m = mesh.material;
@@ -278,31 +282,38 @@ export function buildTerrain() {
 // Dry country's ground: grass where it grows, and between it bare cracked earth (Poly Haven's photo,
 // the craters'), its edge broken up by the photographs' own light and dark; both also laid at a
 // second, larger scale, so no pattern shows from a hill; patches of lighter and darker land.
-function dryLand(m, geo, bares, wets) {
+function dryLand(m, geo, bares, wets, earth = [1.02, 1.05, 1.1, 0.55]) {   // earth: the photo's tint, and how much of its own colour it keeps
   const load = (f, srgb) => { const x = new THREE.TextureLoader().load(asset(`textures/${f}`)); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 8; if (srgb) x.colorSpace = THREE.SRGBColorSpace; return x; };
   const t = load('crater.jpg', true), n = load('crater_n.jpg');
   geo.setAttribute('bare', new THREE.BufferAttribute(bares, 1));
   geo.setAttribute('wet', new THREE.BufferAttribute(wets ?? new Float32Array(bares.length), 1));
   m.normalScale.set(1, 1);
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uEarth = { value: t }; sh.uniforms.uEarthN = { value: n };
-    sh.vertexShader = 'attribute float bare, wet;\nvarying float vBare, vWet;\nvarying vec2 vLand;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vBare = bare; vWet = wet; vLand = position.xz;');
-    sh.fragmentShader = `varying float vBare, vWet; varying vec2 vLand; uniform sampler2D uEarth, uEarthN; float gBare;
+    sh.uniforms.uEarth = { value: t }; sh.uniforms.uEarthN = { value: n }; sh.uniforms.uSoil = { value: new THREE.Vector4(...earth) };
+    sh.vertexShader = 'attribute float bare, wet;\nvarying float vBare, vWet, vSteep;\nvarying vec2 vLand;\nvarying vec4 vFace;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vBare = bare; vWet = wet; vLand = position.xz; vSteep = smoothstep(0.1, 0.3, 1.0 - normal.y) * 6.0; vFace = vec4(normal.x, position.y, normal.z, smoothstep(0.32, 0.55, 1.0 - normal.y));');
+    sh.fragmentShader = `varying float vBare, vWet, vSteep; varying vec2 vLand; varying vec4 vFace; uniform sampler2D uEarth, uEarthN; uniform vec4 uSoil; float gBare;
       ` + sh.fragmentShader
       .replace('#include <map_fragment>', `
+        // (laid from above, the photographs stretch into stripes down a steep hillside: there they are read
+        // blurred, vSteep mip levels down)
         vec2 big = mat2(0.8, 0.6, -0.6, 0.8) * vLand;
-        vec3 g1 = texture2D(map, vMapUv).rgb, g2 = texture2D(map, big / 23.0).rgb;
-        vec3 e1 = texture2D(uEarth, vLand / 3.1).rgb, e2 = texture2D(uEarth, big / 17.0).rgb;
+        vec3 g1 = texture2D(map, vMapUv).rgb, g2 = texture2D(map, big / 23.0, vSteep).rgb;
+        vec3 e1 = texture2D(uEarth, vLand / 3.1, vSteep * 0.7).rgb, e2 = texture2D(uEarth, big / 17.0, vSteep).rgb;
         float away = smoothstep(14.0, 70.0, length(vViewPosition));      // (from afar only the large scale: no tiles)
         e1 = mix(e1, e2, away); g1 = mix(g1, g2, away * 0.8);
-        float lum = dot(g1, vec3(0.333)), patchy = dot(texture2D(uEarth, big / 61.0).rgb, vec3(0.333)) * 3.2;
-        gBare = smoothstep(0.38, 0.62, vBare + (0.42 - lum) * 0.5 + (g2.r - 0.5) * 0.35);
+        float lum = dot(g1, vec3(0.333)), patchy = dot(texture2D(uEarth, big / 61.0, vSteep).rgb, vec3(0.333)) * 3.2;
+        gBare = max(smoothstep(0.38, 0.62, vBare + (0.42 - lum) * 0.5 + (g2.r - 0.5) * 0.35), vFace.w);
+        if (vFace.w > 0.0) {                                              // (a cliff: laid from the side it faces)
+          vec2 s = (abs(vFace.x) > abs(vFace.z) ? vec2(vLand.y, vFace.y) : vec2(vLand.x, vFace.y)) / 6.5;
+          vec2 sx = vec2(length(dFdx(vLand)), dFdx(vFace.y)) / 6.5, sy = vec2(length(dFdy(vLand)), dFdy(vFace.y)) / 6.5;   // (no seam where the side changes)
+          e1 = mix(e1, textureGrad(uEarth, s, sx * (1.0 + 4.0 * away), sy * (1.0 + 4.0 * away)).rgb * 1.3, vFace.w);
+        }
         vec3 grassy = diffuseColor.rgb * mix(1.0, 1.4, away) * g1 * mix(vec3(1.0), g2 * 1.7, 0.6);
-        e1 = mix(vec3(dot(e1, vec3(0.3, 0.6, 0.1))), e1, 0.55) * 1.5;
-        vec3 earthy = e1 * mix(1.0, dot(e2, vec3(0.333)) * 4.5, 0.5 * (1.0 - away)) * mix(vec3(1.02, 1.05, 1.1), diffuseColor.rgb * 2.6, 0.45);
+        e1 = mix(vec3(dot(e1, vec3(0.3, 0.6, 0.1))), e1, uSoil.w) * 1.5;
+        vec3 earthy = e1 * mix(1.0, dot(e2, vec3(0.333)) * 4.5, 0.5 * (1.0 - away)) * mix(uSoil.rgb, diffuseColor.rgb * 2.6, 0.45);
         diffuseColor.rgb = mix(grassy, earthy, gBare) * mix(0.8, 1.15, clamp(patchy, 0.0, 1.0)) * (1.0 - 0.35 * vWet);`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, 0.32, vWet * 0.85);')
-      .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace(/texture2D\( normalMap, vNormalMapUv \)/g, 'mix(texture2D(normalMap, vNormalMapUv), texture2D(uEarthN, vLand / 3.1), gBare)'));
+      .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace(/texture2D\( normalMap, vNormalMapUv \)/g, 'mix(texture2D(normalMap, vNormalMapUv), texture2D(uEarthN, vLand / 3.1, vSteep), gBare)'));
   };
   m.customProgramCacheKey = () => 'terrain-dry';
 }

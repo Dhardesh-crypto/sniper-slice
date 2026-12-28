@@ -11,6 +11,7 @@
 //
 // 1 km map: the main line east–west through the station, a yard of sidings with an engine shed
 // and a goods shed, the town's road from the west, open fields and hills around.
+import { LOOKS } from '../world/looks.js';
 import * as THREE from 'three';
 import { compose, plateau, lakeBasin, sunkenLane, roadBed } from '../world/landforms.js';
 import { buildCover } from '../world/cover.js';
@@ -84,8 +85,11 @@ function hedgeRows() {
 const map = {
   damage: { craters: [[130, 38, 5], [0, 38, 4.5], [20, 37, 4]] },   // the ground the war left (terrain.js)
   wallStyle: 'po',                 // its walls' photographs (public/textures/styles/)
-  // An overcast noon on the plain: soft light, faint shadows.
-  light: { zenith: 42, azimuth: 200, sun: 0xfff0e0, sunIntensity: 1.5, turbidity: 9, rayleigh: 1.2, clouds: 0.85, hemi: 0.8, hemiSky: 0xd0d6dc, env: 0.32, exposure: 0.92, warmth: 0.55, saturation: 0.96 },   // (grade: the Po plain under cloud)
+  // Broken cloud over the plain, early afternoon: the sun comes and goes, its light crossing the fields in patches.
+  light: { zenith: 60, azimuth: 200, sun: 0xffeccf, sunIntensity: 4.6, hemi: 0.46, hemiSky: 0xb0c4e0, hemiGround: 0x625a44, env: 0.19, turbidity: 6, rayleigh: 1.4, clouds: 0.62, warmth: 0.7, saturation: 0.95, contrast: 1.1, exposure: 0.72, far: true, cloudShade: 0.8 },   // (grade: the Po plain under cloud)
+  // Under cloud, in rain, mist, snow or dusk (conditions.js): the softer light those were made from.
+  softLight: { zenith: 42, azimuth: 200, sun: 0xfff0e0, sunIntensity: 1.5, turbidity: 9, rayleigh: 1.2, clouds: 0.85, hemi: 0.58, hemiSky: 0xd0d6dc, env: 0.26, exposure: 0.78, warmth: 0.55, saturation: 0.96 },
+  look: LOOKS.plain,
   fog: { color: 0xb3c7d3 },   // the haze takes the colour of this sky low on the horizon (and so does the far country's)
   animals: [['cow', -160, 95, 25, 5]],   // cattle on the plain north of the line
   half: 500, playHalf: 470, focus: { x: 0, z: 0, r: 120 }, start: START, navHalf: 280,

@@ -7,6 +7,7 @@
 // make out) and block shots, the mist keeps sight lines short. Open ground: the forest road,
 // the logging camp, the lodge clearing, a hay meadow and a firebreak cut straight through the
 // woods, which one of the counter-snipers watches.
+import { LOOKS } from '../world/looks.js';
 import * as THREE from 'three';
 import { fbm, lerp, smoothstep } from '../world/noise.js';
 import { compose, valley, ravine, cliffBand, riverBed, lakeBasin, marshFlat, fall, slopeAt, locator } from '../world/landforms.js';
@@ -106,6 +107,7 @@ const map = {
   wallStyle: 'apennine',                 // its walls' photographs (public/textures/styles/)
   // A wet autumn morning: rain under a low grey sky, the sun no more than a glow in the east.
   light: { zenith: 72, azimuth: 115, sun: 0xdde2e6, sunIntensity: 1.1, turbidity: 10, clouds: 0.95, hemi: 0.7, hemiSky: 0xb8c0c4, env: 0.26, exposure: 0.8, warmth: 0.25, saturation: 0.94 },   // (grade: misty mountain pines: cold and muted)
+  look: LOOKS.pines,
   weather: { rain: 1 },   // steady rain: it hides a little of your noise
   animals: [['deer', -150, 220, 30, 3]],   // red deer, far from the lodge
   half: 500, playHalf: 470, focus: { x: LODGE.x, z: LODGE.z, r: 60 }, start: START, navHalf: 285,

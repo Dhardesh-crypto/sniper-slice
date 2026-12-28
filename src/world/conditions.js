@@ -100,7 +100,7 @@ function pickWeather(map, seed) {
     // The rain has stopped and a low sun from the east comes through the mist: the mist kept (a
     // little thinner, lit warm), the sun strong and low enough to come in under the crowns.
     map.light = { ...L, zenith: 66, azimuth: 105, sun: 0xffdcae, sunIntensity: 2.6, clouds: 0.3, turbidity: 6,
-      hemi: (L.hemi ?? 0.5) * 0.75, exposure: (L.exposure ?? 0.85), warmth: 0.8, saturation: 1.0, shafts: 1 };
+      hemi: (L.hemi ?? 0.5) * 0.75, exposure: (L.exposure ?? 0.85), warmth: 0.8, saturation: 1.0, shafts: 1, far: true };
     const f = map.fog?.density ? { ...map.fog, density: map.fog.density * 0.8 } : { color: fog.getHex(), density: 0.006 };
     f.color = new THREE.Color(f.color).lerp(new THREE.Color(0xd8d0c0), 0.4).getHex();
     map.fog = f;

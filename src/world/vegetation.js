@@ -582,6 +582,9 @@ export function buildGrass(scene) {
       const im = new THREE.InstancedMesh(geo, mat, list.length);
       list.forEach((mm, i) => im.setMatrixAt(i, mm));
       im.receiveShadow = true;
+      // (dry grass has blades thinner than a pixel from afar: the AO made black blots of its patches,
+      // drawn even over the trees in front of them, 28 Dec 2026)
+      if (!activeMap().winter && activeMap().look?.grass) im.userData.noAO = true;
       im.computeBoundingSphere();
       scene.add(im);
       total += list.length;

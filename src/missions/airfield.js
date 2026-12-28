@@ -11,6 +11,7 @@
 // 1 km map: the runway east–west, a taxiway and dispersal pens to the south, two hangars, the
 // control tower, the fuel park and the pilots' mess on the apron, a perimeter fence (cut in two
 // places), flak around, and hills outside.
+import { LOOKS } from '../world/looks.js';
 import * as THREE from 'three';
 import { compose, plateau, marshFlat, ditch, sunkenLane, roadBed } from '../world/landforms.js';
 import { buildCover } from '../world/cover.js';
@@ -80,7 +81,10 @@ const map = {
   damage: { pads: [[190, 150, 6.5, 5]], craters: [[-200, -100, 6], [-185, -113, 5], [220, -90, 6], [250, 130, 5.5], [236, 118, 4.5]] },   // the ground the war left (terrain.js)
   wallStyle: 'lombardy',                 // its walls' photographs (public/textures/styles/)
   // Dawn after the night's flying: the sun just up in the east, cold blue shadows.
-  light: { zenith: 80, azimuth: 95, sun: 0xff9c5c, sunIntensity: 2.1, turbidity: 9, rayleigh: 2.8, clouds: 0.35, hemiSky: 0xa8bcd8, hemiGround: 0x4a4038, hemi: 0.55, exposure: 0.95, warmth: 0.9, saturation: 1.02 },   // (grade: Lombardy at dawn: the low sun warms it, the plain stays cool)
+  light: { zenith: 78, azimuth: 95, sun: 0xffc196, sunIntensity: 6, hemi: 0.55, hemiSky: 0x9cb2dc, hemiGround: 0x54483e, env: 0.19, turbidity: 8, rayleigh: 2.6, clouds: 0.35, warmth: 0.7, saturation: 0.92, contrast: 1.08, exposure: 0.84, far: true, cloudShade: 0.3 },   // (grade: Lombardy at dawn: the low sun warms it, the plain stays cool)
+  // Under cloud, in rain, mist, snow or dusk (conditions.js): the softer light those were made from.
+  softLight: { zenith: 80, azimuth: 95, sun: 0xff9c5c, sunIntensity: 2.1, turbidity: 9, rayleigh: 2.8, clouds: 0.35, hemiSky: 0xa8bcd8, hemiGround: 0x4a4038, hemi: 0.55, exposure: 0.95, warmth: 0.9, saturation: 1.02 },
+  look: LOOKS.heath,
   fog: { color: 0xe0bcae },   // the haze takes the colour of this sky low on the horizon (and so does the far country's)
   weather: { mist: 1 },   // ground mist lying over the field at dawn
   half: 500, playHalf: 470, focus: { x: 0, z: 0, r: 150 }, start: START, navHalf: 300,

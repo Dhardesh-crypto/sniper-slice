@@ -8,6 +8,7 @@
 // low over the river downstream.
 // The column keeps its own time; if its lead vehicle gets across, the mission is lost. If the
 // bridge goes while vehicles are on it, they go down with it.
+import { LOOKS } from '../world/looks.js';
 import * as THREE from 'three';
 import { fbm, lerp, smoothstep, makeRng } from '../world/noise.js';
 import { M, Builder, sirenPole } from '../world/kit.js';
@@ -98,8 +99,11 @@ const onBridge = (x, z) => Math.abs(x) < 40 && Math.abs(z) < BW - 0.3;
 const map = {
   damage: { pads: [[92, -22, 6, 5]], craters: [[-140, 30, 4.5], [-125, 21, 4]] },   // the ground the war left (terrain.js)
   wallStyle: 'apennine',                 // its walls' photographs (public/textures/styles/)
-  // Bright midday in the mountains: a high sun, crisp shadows in the gorge.
-  light: { zenith: 40, azimuth: 170, sun: 0xfff0d8, sunIntensity: 2.9, turbidity: 4, rayleigh: 1.4, clouds: 0.3, warmth: 0.8, saturation: 1.04 },   // (grade: the Apennine gorge at midday)
+  // Early afternoon in the mountains: clear air, the gorge's own walls throwing half of it into shade.
+  light: { zenith: 60, azimuth: 170, sun: 0xffedcc, sunIntensity: 4.8, hemi: 0.58, hemiSky: 0xa4bfea, hemiGround: 0x625a46, env: 0.17, turbidity: 3.5, rayleigh: 1.5, clouds: 0.36, warmth: 0.8, saturation: 0.97, contrast: 1.12, exposure: 0.72, far: true, cloudShade: 0.6 },   // (grade: the Apennine gorge, clear mountain air)
+  // Under cloud, in rain, mist, snow or dusk (conditions.js): the softer light those were made from.
+  softLight: { zenith: 40, azimuth: 170, sun: 0xfff0d8, sunIntensity: 2.9, turbidity: 4, rayleigh: 1.4, clouds: 0.3, warmth: 0.8, saturation: 1.04 },
+  look: LOOKS.alpine,
   fog: { color: 0xb4c7cf },   // the haze takes the colour of this sky low on the horizon (and so does the far country's)
   half: 500, playHalf: 470, focus: { x: 0, z: 0, r: 120 }, start: START, navHalf: 280, waterLevel: WATER, waterCalm: 0.35,   // (a river in a gorge: ripples, not a sea's waves)
   wade: WATER - BED + 0.1,               // how deep you can walk: all of it, so nowhere in the river is a dead end

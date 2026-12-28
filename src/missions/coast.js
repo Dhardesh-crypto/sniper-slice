@@ -9,6 +9,7 @@
 // guns are armoured: armour-piercing rounds or a satchel at the magazine door at the back),
 // trenches linking them, pillboxes, the command bunker, the barracks and the lighthouse, with a
 // lookout on its gallery.
+import { LOOKS } from '../world/looks.js';
 import * as THREE from 'three';
 import { fbm, lerp, smoothstep } from '../world/noise.js';
 import { compose, plateau as shelf, lakeBasin, sunkenLane, roadBed } from '../world/landforms.js';
@@ -86,7 +87,10 @@ const map = {
   damage: { pads: [[105, 72, 8.5, 5.5]], craters: [[-150, 40, 5], [140, 30, 5], [128, 42, 4]] },   // the ground the war left (terrain.js)
   wallStyle: 'liguria',                 // its walls' photographs (public/textures/styles/)
   // Dusk before the landings: a low sun in the west under heavy cloud, haze over the sea.
-  light: { zenith: 79, azimuth: 290, sun: 0xff9868, sunIntensity: 1.7, turbidity: 10, rayleigh: 2.2, clouds: 0.75, hemiSky: 0xa8b0b8, hemi: 0.6, exposure: 0.95, warmth: 0.45, saturation: 1.0 },   // (grade: the cliffs at dusk haze: cool)
+  light: { zenith: 76, azimuth: 290, sun: 0xffc49c, sunIntensity: 6, hemi: 0.62, hemiSky: 0x9fb0d0, hemiGround: 0x5e5446, env: 0.18, turbidity: 8, rayleigh: 2.2, clouds: 0.62, warmth: 0.4, saturation: 0.92, contrast: 1.1, exposure: 0.8, far: true, cloudShade: 0.6 },   // (grade: the cliffs at dusk haze: cool)
+  // Under cloud, in rain, mist, snow or dusk (conditions.js): the softer light those were made from.
+  softLight: { zenith: 79, azimuth: 290, sun: 0xff9868, sunIntensity: 1.7, turbidity: 10, rayleigh: 2.2, clouds: 0.75, hemiSky: 0xa8b0b8, hemi: 0.6, exposure: 0.95, warmth: 0.45, saturation: 1.0 },
+  look: LOOKS.headland,
   fog: { color: 0xa6adb2, near: 180, far: 1100 },
   weather: { spray: true },   // the surf throws spray at the foot of the cliffs
   animals: [['goat', -250, 120, 25, 5]],   // goats on the heath inland

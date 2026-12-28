@@ -7,6 +7,7 @@
 // belfry), the town hall (walk-in, two floors: guard room, radio room, the commander's office
 // with the safe, the records room), rows of terraced houses with alleys and some flat roofs you
 // can climb to, and the old walls with the west gate where the road comes up.
+import { LOOKS } from '../world/looks.js';
 import * as THREE from 'three';
 import { compose, plateau, terraces, riverBed, sunkenLane, roadBed, fall } from '../world/landforms.js';
 import { buildCover } from '../world/cover.js';
@@ -204,7 +205,10 @@ const map = {
   ruinDust: 1,                         // (ruins.js: the low sun)
   wallStyle: 'umbria',                 // its walls' photographs (public/textures/styles/)
   // Late afternoon: a low golden sun from the west, long shadows down the streets.
-  light: { zenith: 70, azimuth: 250, sun: 0xffc488, sunIntensity: 2.6, turbidity: 7, rayleigh: 1.9, clouds: 0.35, hemiSky: 0xd8d0c0, exposure: 0.9, warmth: 1.2, saturation: 1.06 },   // (grade: Umbria: warm stone, a little less)
+  light: { zenith: 71, azimuth: 250, sun: 0xffd09a, sunIntensity: 6.2, hemi: 0.42, hemiSky: 0xa9c0e6, hemiGround: 0x7a6244, env: 0.17, turbidity: 5, rayleigh: 1.8, clouds: 0.38, warmth: 1.05, saturation: 0.98, contrast: 1.12, exposure: 0.74, far: true, cloudShade: 0.55 },   // (grade: Umbria: warm stone, a little less)
+  // Under cloud, in rain, mist, snow or dusk (conditions.js): the softer light those were made from.
+  softLight: { zenith: 70, azimuth: 250, sun: 0xffc488, sunIntensity: 2.6, turbidity: 7, rayleigh: 1.9, clouds: 0.35, hemiSky: 0xd8d0c0, exposure: 0.9, warmth: 1.2, saturation: 1.06 },
+  look: LOOKS.umbria,
   fog: { color: 0xc4c4c0 },   // the haze takes the colour of this sky low on the horizon (and so does the far country's)
   animals: [['cow', 70, 45, 16, 3], ['horse', 28, 32, 8, 1], ['cow', -95, 215, 22, 4], ['goat', -175, 120, 14, 4], ['horse', -150, 205, 8, 1]],   // below the south wall; round the farm
   half: 500, playHalf: 470, focus: { x: F.x, z: F.z, r: 90 }, start: START, navHalf: 310,   // (the guards' map reaches the farm and the crossroads)
