@@ -1915,14 +1915,14 @@ Reference: x.com/Leo_Elory/status/2136931844734251487. One vineyard scene; every
 - [x] Frame rate before and after (above)
 - [x] The user said yes: merged to main and deployed, 28 December 2026. The live check found the ground's photo refused by the graphics chip (its drawn texture was uploaded early by the valley's shadow): fixed in `usePhotoTextures`, the smoke test now also fails on that, all nine missions clean on the graphics chip.
 
-## 28 December 2026: the vineyard's light for the other missions (branch light-missions, not live)
+## 28 December 2026: the vineyard's light for the other missions (live)
 
 - [x] Each its own hour: harbour, town, flak, railway (now broken cloud), bridge (early afternoon), airfield, radar; shadows over the whole map, cloud shade. The light they had is `softLight`, for the other weathers. The forest keeps its rain (calmer greens; far shadows when the sun breaks through).
 - [x] Each region's natural colours: `src/world/looks.js` (ground, soil, grass, crowns, bushes).
 - [x] Found on the way: ground photos striped on steep slopes (blurred there), cliffs now textured from the side, far patches of dry grass drawn as black blots by the AO (the vineyard's too).
 - Checked: 85 tests, all nine missions in the smoke test on the build, pictures in clear weather for all, and rain, dusk, winter and sunbreak for some. Frame cost about 2 to 6 ms more. Not played by hand.
 
-## 28 December 2026: the player's gaits from recordings of real people (branch recorded-gaits, not live)
+## 28 December 2026: the player's gaits from recordings of real people (live)
 
 - [x] The same recordings as the model workshop's editor: CMU 02_01 (walk) and 09_01 (its run, 3.3 m/s on his legs: the jog), Quaternius' Sprint_Loop (steps shortened to 6.7 m/s). `tools/mocap-gaits.mjs` replaces make-gaits.mjs, whose strides were calculated.
 - [ ] Not the crouch: the editor's is a 0.6 m/s sneak, he crouch-walks at 1.8 m/s; the old clip stays.
