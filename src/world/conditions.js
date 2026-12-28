@@ -26,7 +26,7 @@ export function pickConditions(map, seed, season = 'random') {
   const c = pickWeather(map, seed);
   const winter = season === 'winter' || (season === 'random' && seeded(seed ^ 0x5ea5) () < 0.25);
   if (!winter) return c;
-  const L = { ...LIGHT, ...map.light };
+  const L = { ...LIGHT, ...(c.kind === 'briefed' && map.softLight || map.light) };
   map.winter = true;
   map.light = { ...L, sun: c.kind === 'dusk' ? L.sun : 0xf0f2ff, sunIntensity: L.sunIntensity * 0.8, zenith: Math.max(L.zenith, c.kind === 'dusk' ? L.zenith : 62),
     hemiSky: 0xcbd5e4, hemiGround: 0xdfe4ea, hemi: (L.hemi ?? 0.5) * 1.15, env: (L.env ?? 0.22) * 1.1, exposure: (L.exposure ?? 0.85) - 0.08,
@@ -47,7 +47,7 @@ export function pickConditions(map, seed, season = 'random') {
 // the foreground. Drawn as a run's weather (below), or fallen during a mission that starts by day
 // (a mission's `evening`: main.js nightfall): the same evening either way.
 export function duskOf(map) {
-  const L = { ...LIGHT, ...map.light };
+  const L = { ...LIGHT, ...(map.softLight ?? map.light) };
   const fog = new THREE.Color(map.fog?.color ?? 0xb9c6cc).lerp(new THREE.Color(0x8c7c84), 0.6).multiplyScalar(0.72);
   return {
     light: { ...L, zenith: 87, sun: 0xff8448, sunIntensity: L.sunIntensity * 0.45, turbidity: 9, rayleigh: 3.4, clouds: 0.45,
@@ -70,7 +70,7 @@ function pickWeather(map, seed) {
   if (forced && KINDS[forced]) kind = forced;
   if (kind === 'briefed') return { kind, label: null };
 
-  const L = { ...LIGHT, ...map.light };
+  const L = { ...LIGHT, ...(map.softLight ?? map.light) };   // (a map lit by a low, hard sun gives a softer one for these)
   const fog = new THREE.Color(map.fog?.color ?? 0xb9c6cc);
   const grey = new THREE.Color(0xaab2b7);
   if (kind === 'overcast' || kind === 'rain') {

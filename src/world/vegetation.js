@@ -331,7 +331,7 @@ export function buildTrees(scene, renderer) {
     }
     // A tree built in Blender or grown with ez-tree: the whole tree near by, by cells, and its
     // impostor beyond (see cullTreeChunks), baked from it here.
-    const built = type.blender && treeParts(type.blender, type.shade);
+    const built = type.blender && treeParts(type.blender, { ...type.shade, ...activeMap().look?.trees?.[type.name] });
     // How tall this kind of tree is in its own units: the wind bends it by the share of that (tree-wind.js).
     const tall = built ? treeHeight(built.trunk.geometry, built.crown.geometry) : treeHeight(type.trunk, type.crown.core, type.crown.leaves);
     const imp = built && renderer ? (baked.get(type.blender) ?? baked.set(type.blender, impostorMaterial(bakeImpostor(renderer, { trunk: built.trunk, crown: built.crown }))).get(type.blender)) : null;
@@ -440,6 +440,8 @@ export function cullTreeChunks(chunks, viewer, far = Infinity, zoom = 1) {
 
 
 function tuftGeometry(rng, blades, height) {
+  const look = activeMap().winter ? null : activeMap().look?.grass;
+  if (look) return dryTuft(rng, blades, height, look);
   const positions = [], colors = [];
   const winter = activeMap().winter;   // (dead straw, frosted, poking through the snow)
   const own = activeBiome()?.grassColor;   // (a biome's own green: paler on the dunes, browner on the heath)
@@ -464,9 +466,40 @@ function tuftGeometry(rng, blades, height) {
   return g;
 }
 
+// A tuft of dry grass (a map's `look.grass`): thin blades that arch over, from green at the foot to
+// straw, a few broken; twice as many as the plain tuft's. `lit`: how far the blades lean to the sun
+// for their light (a low sun shines on standing grass, not on the ground's upward face).
+function dryTuft(rng, blades, height, look) {
+  const pos = [], col = [], nor = [], base = new THREE.Color(look.base), tip = new THREE.Color(look.tip), dead = new THREE.Color(look.dead ?? look.tip), a1 = new THREE.Color(), a2 = new THREE.Color();
+  const L = activeMap().light ?? {}, az = THREE.MathUtils.degToRad(L.azimuth ?? 215), lit = new THREE.Vector3(Math.sin(az), 0.75, Math.cos(az)).normalize();
+  for (let i = 0; i < blades * 2; i++) {
+    const a = rng() * Math.PI * 2, r = Math.sqrt(rng()) * 0.2, w = 0.007 + rng() * 0.009, h = height * (0.45 + rng() * 0.75), lean = 0.08 + rng() * 0.26;
+    const bx = Math.cos(a) * r, bz = Math.sin(a) * r, d = a + (rng() - 0.5) * 2, cx = Math.cos(d), cz = Math.sin(d), t = rng() * Math.PI, px = Math.cos(t) * w, pz = Math.sin(t) * w;
+    const mx = bx + cx * lean * 0.35, mz = bz + cz * lean * 0.35, mh = h * 0.6;
+    a2.copy(tip).lerp(dead, rng()); a1.copy(base).lerp(a2, 0.55);
+    const V = [[bx - px, 0, bz - pz, base], [bx + px, 0, bz + pz, base], [mx + px * 0.8, mh, mz + pz * 0.8, a1], [mx - px * 0.8, mh, mz - pz * 0.8, a1], [bx + cx * lean, h, bz + cz * lean, a2]];
+    for (const k of [0, 1, 2, 0, 2, 3, 3, 2, 4]) { const v = V[k]; pos.push(v[0], v[1], v[2]); const s = v[3] === base ? 0.55 : 1; col.push(v[3].r * s, v[3].g * s, v[3].b * s); nor.push(lit.x, lit.y, lit.z); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  return g;
+}
+
+// Dry grass isn't one colour: greener in the hollows' patches, greyer and paler in others, tuft by tuft.
+const patchy = (at) => `
+      #ifdef USE_COLOR
+      { vec2 gp = ${at}; float g1 = sin(gp.x * 0.071 + 1.7 * sin(gp.y * 0.043)) * sin(gp.y * 0.083 + 1.3 * sin(gp.x * 0.037)), g2 = fract(sin(dot(floor(gp * 3.0), vec2(12.99, 78.23))) * 43758.5);
+        vColor.rgb *= mix(vec3(1.0), g1 > 0.0 ? vec3(0.7, 0.86, 0.62) : vec3(1.12, 1.06, 1.12), abs(g1)) * (0.78 + 0.44 * g2); }
+      #endif`;
+// (a dry blade lets the sun through: the same light whichever face you see)
+const litBothSides = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); };
+
 function grassMaterial() {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   mat.onBeforeCompile = (shader) => {
+    if (activeMap().look?.grass) litBothSides(shader);
     shader.uniforms.uTime = windUniforms.uTime;
     shader.uniforms.uWind = windUniforms.uWind;
     shader.vertexShader = 'uniform float uTime;\nuniform vec2 uWind;\n' + shader.vertexShader.replace(
@@ -477,7 +510,7 @@ function grassMaterial() {
       float phase = uTime * 2.4 + rootW.x * 0.23 + rootW.z * 0.19;
       float gust = 0.65 + 0.35 * sin(uTime * 0.6 + rootW.x * 0.02 + rootW.z * 0.015);
       vec2 bend = uWind * 0.045 * gust * (0.7 + 0.3 * sin(phase));
-      transformed.xz += bend * hN * hN;`);
+      transformed.xz += bend * hN * hN;` + (activeMap().look?.grass ? patchy('rootW.xz') : ''));
   };
   return mat;
 }
@@ -621,6 +654,7 @@ export function buildNearGrass(scene, patches) {
   };
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   mat.onBeforeCompile = (shader) => {
+    if (activeMap().look?.grass) litBothSides(shader);
     Object.assign(shader.uniforms, uniforms, { uTime: windUniforms.uTime, uWind: windUniforms.uWind });
     shader.vertexShader = `attribute vec3 aOffset;
       uniform vec2 uCenter; uniform float uSize; uniform vec2 uHalf; uniform float uTime; uniform vec2 uWind;
@@ -640,7 +674,7 @@ export function buildNearGrass(scene, patches) {
       vec2 bend = uWind * 0.045 * gust * (0.7 + 0.3 * sin(phase));
       transformed *= sc;
       transformed.xz += bend * hN * hN * sc;
-      transformed += vec3(wxz.x, ground - 0.04, wxz.y);`);
+      transformed += vec3(wxz.x, ground - 0.04, wxz.y);` + (activeMap().look?.grass ? patchy('wxz') : ''));
   };
   const mesh = new THREE.InstancedMesh(geo, mat, COUNT);
   mesh.frustumCulled = false;

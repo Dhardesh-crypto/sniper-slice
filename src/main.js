@@ -88,6 +88,7 @@ import { HEAVY_AMMO, CATALOG } from './weapons/defs.js';
 import { horizonReady } from './world/horizon.js';
 import { LoadoutUI } from './ui/loadout.js';
 import { installAtmosphere } from './world/atmosphere.js';
+import { installFarShadows } from './world/farshadow.js';
 import { PadNav } from './ui/padnav.js';
 import { ControllerTab } from './ui/controller.js';
 import { Tutorial } from './mission/tutorial.js';
@@ -105,7 +106,7 @@ const devPanel = (import.meta.env.DEV || import.meta.env.MODE === 'dev') && new 
 let dev = null;   // (installed at the end of this file: its hooks are in step and onLockChange)
 
 const canvas = document.getElementById('view');
-installAtmosphere();   // (before any shader is built)
+installAtmosphere(); installFarShadows();   // (before any shader is built)
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
@@ -508,7 +509,7 @@ refreshLoadButton();
 // Killed: the body falls, the cursor comes back, a click restarts the mission.
 const deathScreen = document.getElementById('death');
 deathScreen.addEventListener('click', () => location.reload());
-post.setQuality(settings.quality);
+post.setQuality(settings.quality); post.setMotionBlur(settings.motionBlur);
 arsenal.onHit = (e) => { hud.onHit(e); mission.onHit(e); tutorial.onHit(e); };
 // A near miss: he ducks, and knows roughly where it came from (a supersonic crack: shot at, alerted;
 // a subsonic round's hiss and smack: suspicious).
@@ -582,6 +583,7 @@ const bind = (id, key, fmt = (v) => v) => {
     if (key === 'volume') audio.setVolume(settings.volume);
     if (key === 'music') audio.setMusicVolume(settings.music);
     if (key === 'quality') post.setQuality(settings.quality);
+    if (key === 'motionBlur') post.setMotionBlur(settings.motionBlur);
     if (key === 'padLayout' || key === 'padSwap') padChanged();   // (the controls page and the names: ui/glyphs.js)
     saveSettings(settings);
   });
@@ -603,6 +605,7 @@ bind('set-sens', 'sensitivity', (v) => v.toFixed(2));
 bind('set-fov', 'fov', (v) => `${v}°`);
 bind('set-vol', 'volume', (v) => `${Math.round(v * 100)}%`);
 bind('set-music', 'music', (v) => `${Math.round(v * 100)}%`);
+bind('set-blur', 'motionBlur');
 bind('set-invert', 'invertY');
 bind('set-pad-sens', 'padSensitivity', (v) => v.toFixed(2));
 bind('set-pad-scope', 'padScopeSens', (v) => `× ${v.toFixed(2)}`);
@@ -785,7 +788,7 @@ function nightfall() {
   setTimeout(() => {
     Object.assign(activeMap(), duskOf(activeMap()));
     const L = world.relight();
-    post.setGrade(L.warmth, L.saturation);
+    post.setGrade(L.warmth, L.saturation, L.contrast);
     post.setShafts(world.sun, shaftsOf());
     searchlights.light(); flashlights.light();
     renderer.shadowMap.needsUpdate = true;

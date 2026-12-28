@@ -14,6 +14,7 @@ import { assets } from './characters.js';
 import { loadGLB } from './gltf.js';
 import { normalizeModel, cloneMat } from './materials.js';
 import { asset } from '../core/version.js';
+import { activeMap } from './terrain.js';
 
 // file: in public/models; turn: quarter turns (about y) that lay its length along x with the
 // front toward −x (measured from each mesh; see the comments).
@@ -152,6 +153,32 @@ export function crownShading(m) {
   m.customProgramCacheKey = () => (prevKey?.() ?? '') + '|crown';
 }
 
+// Under a low sun (a map's `look.leafLight`) the far side of a crown isn't black: the sun comes through
+// the leaves (warm, yellower than they are) and the sky's light bounces about among them. Goes with
+// three's own lights, so in a tree's or a hill's shadow it is dark as it should be.
+export const LEAF_LIGHT = /* glsl */`
+  #if NUM_DIR_LIGHTS > 0
+  {
+    vec3 sunC = directLight.color;                            // (the sun after its shadow: the last light worked out)
+    float back = clamp( 0.45 - 0.55 * dot( geometryNormal, directLight.direction ), 0.0, 1.0 );
+    reflectedLight.directDiffuse += sunC * diffuseColor.rgb * vec3( 0.34, 0.33, 0.16 ) * back * RECIPROCAL_PI * uLeaf;
+    reflectedLight.indirectDiffuse *= 1.0 + 1.4 * uLeaf;
+  }
+  #endif`;
+export function leafLight(m) {
+  const k = activeMap().look?.leafLight;
+  if (!k || m.userData.leafLit) return m;
+  m.userData.leafLit = true;
+  const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey?.bind(m);
+  m.onBeforeCompile = (sh, r) => {
+    prev?.call(m, sh, r);
+    sh.uniforms.uLeaf = { value: k };
+    sh.fragmentShader = 'uniform float uLeaf;\n' + sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>' + LEAF_LIGHT);
+  };
+  m.customProgramCacheKey = () => (prevKey?.() ?? '') + '|leaf';
+  return m;
+}
+
 export function modelParts(k, shade = {}) {
   const src = assets.models[k]?.scene;
   if (!src) return null;
@@ -165,6 +192,7 @@ export function modelParts(k, shade = {}) {
       Object.assign(m, { alphaTest: 0.5, transparent: false, depthWrite: true, side: THREE.DoubleSide });
       if (m.map) m.map = cardMap(m.map);
     }
+    if (CARDS.has(o.name)) leafLight(m);
     for (const t of [m.map, m.normalMap]) if (t) t.anisotropy = 8;
     const s = shade[o.name] ?? 1, fix = m.userData.look?.fix ?? 1;
     if (Array.isArray(s)) m.color.setRGB(...s); else m.color.setScalar(s);

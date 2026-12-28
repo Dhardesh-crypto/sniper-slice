@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { setAtmosphere } from './atmosphere.js';
+import { bakeFarShadows, driftClouds } from './farshadow.js';
 import { craters } from './ruins.js';
 import { buildTerrain, heightAt, intersectTerrain, clampToPlay, activeMap, MAP_HALF, waterAt, waterBodyAt, waterBodies } from './terrain.js';
 import { buildTrees, buildGrass, buildNearGrass, windUniforms, cullTreeChunks } from './vegetation.js';
@@ -122,6 +123,7 @@ export class World {
 
     this.raycaster = new THREE.Raycaster();
     this.raycaster.firstHitOnly = true;
+    this.farShadows({ ...LIGHT, ...activeMap().light });
   }
 
   setupSkyAndLight(renderer) {
@@ -207,6 +209,7 @@ export class World {
     setAtmosphere(this.sunDir, L.sun);
     this.hemi.color.set(L.hemiSky); this.hemi.groundColor.set(L.hemiGround); this.hemi.intensity = L.hemi;
     this.sun.color.set(L.sun); this.sun.intensity = L.sunIntensity;
+    this.farShadows(L);
     return L;
   }
 
@@ -217,6 +220,18 @@ export class World {
     const fy = heightAt(fx, fz);
     this.sun.target.position.set(fx, fy, fz);
     this.sun.position.set(fx, fy, fz).addScaledVector(this.sunDir, 300);
+  }
+
+  // The whole valley's shadows (farshadow.js), for a map with a low sun. The land itself casts then
+  // too, near and far; not at dusk, when the hills round the edge would put all of it in the shade.
+  farShadows(L) {
+    if (!L.far) { bakeFarShadows(null, null, null, null); return; }
+    this.terrain.castShadow = L.zenith < 82;
+    const hidden = [];
+    for (const c of this.treeChunks) for (const m of c.far) if (!m.visible) { m.visible = true; hidden.push(m); }
+    for (const c of this.groundChunks) for (const e of c.meshes) if (!e.mesh.visible) { e.mesh.visible = true; hidden.push(e.mesh); }
+    bakeFarShadows(this.renderer, this.scene, this.sun, this.sunDir, L);
+    for (const m of hidden) m.visible = false;
   }
 
   updateWind() {
@@ -233,6 +248,7 @@ export class World {
     this.sky.material.uniforms.time.value = this.time; // seconds: clouds drift ~0.03 noise units/s
     windUniforms.uTime.value = this.time;
     this.updateWind();
+    driftClouds(this.time, this.wind);
     this.sea?.tick(dt, this.wind);
     for (const w of this.waters) w.tick(dt, this.wind);
     // Animation level of detail: soldiers far from the player animate a third as often

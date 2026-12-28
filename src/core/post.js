@@ -11,6 +11,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaftsPass } from '../fx/shafts.js';
+import { MotionBlurPass } from '../fx/motionblur.js';
 import { activeMap } from '../world/terrain.js';
 import { LIGHT } from '../world/world.js';
 
@@ -67,6 +68,10 @@ export class Post {
     this.shafts.enabled = false;
     this.composer.addPass(this.shafts);
 
+    // The smear of a turning camera (fx/motionblur.js; Settings can switch it off).
+    this.blur = new MotionBlurPass(camera, () => this.gtao.enabled ? this.gtao.depthTexture : null);
+    this.composer.addPass(this.blur);
+
     // Bloom on what's brighter than 8 (the sun, fire), fed only the part above 8 and capped:
     // the stock pass passes a bright pixel's whole value, and the sun's wide halo (up to
     // ~28,000) then flooded the screen white whenever you looked toward it. Green and blue are
@@ -80,7 +85,7 @@ export class Post {
     this.composer.addPass(this.bloom);
     this.grade = new ShaderPass(GradeShader);
     const L = { ...LIGHT, ...activeMap().light };
-    this.setGrade(L.warmth, L.saturation);
+    this.setGrade(L.warmth, L.saturation, L.contrast);
     this.composer.addPass(this.grade);
     this.composer.addPass(new OutputPass());
   }
@@ -98,7 +103,8 @@ export class Post {
 
   // The grade's warmth (1: red up 4%, blue down 6%, the grade every map had; 0 neutral; above 1
   // warmer) and saturation (1 = none added).
-  setGrade(warmth = 1, saturation = 1.08) {
+  setGrade(warmth = 1, saturation = 1.08, contrast = 1.06) {
+    this.grade.uniforms.uContrast.value = contrast;
     this.grade.uniforms.uWarm.value.set(1 + 0.04 * warmth, 1, 1 - 0.06 * warmth);
     this.grade.uniforms.uSaturation.value = saturation;
   }
@@ -111,8 +117,11 @@ export class Post {
     this.gtao.enabled = q !== 'low';
     this.bloom.enabled = q !== 'low';
     this.shafts.enabled = !!this.shaftsWanted && q !== 'low';
+    this.blur.enabled = this.blurWanted !== false && q !== 'low';
     this.setPixelRatio(this.maxPixelRatio);
   }
+
+  setMotionBlur(on) { this.blurWanted = on; this.blur.enabled = on && this.gtao.enabled; }
 
   setPixelRatio(pr) {
     this.pixelRatio = pr;
@@ -132,6 +141,7 @@ export class Post {
     this.render.camera = camera;
     this.gtao.camera = camera;
     this.shafts.camera = camera;
+    this.blur.camera = camera;
   }
 
   setSize(w, h) {

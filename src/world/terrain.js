@@ -3,6 +3,7 @@
 // Other modules import MAP_HALF, COMPOUND, START_HILL, heightAt… as live values, so they follow
 // whichever map `useMap` puts in place before the world is built.
 import * as THREE from 'three';
+import { asset } from '../core/version.js';
 import { fbm, lerp, smoothstep } from './noise.js';
 import { textures } from './textures.js';
 import { snowTexture } from './winter.js';
@@ -206,6 +207,10 @@ export function buildTerrain() {
   const dry = new THREE.Color(0xb3a45e), dirt = new THREE.Color(0x8a7352);
   const yard = new THREE.Color(0x9e8b67), road = new THREE.Color(0x9a8466);
   const mowed = new THREE.Color(0x86a04c), rock = new THREE.Color(0x8c877c);
+  // A map's own dry country (`look`): its colours for the above, and how bare the earth is (0 grass …
+  // 1 cracked earth, drawn from the photograph of it in the shader).
+  const look = MAP.winter ? null : MAP.look, bares = look?.bare ? new Float32Array(pos.count) : null;
+  if (look?.colors) for (const [k, col] of Object.entries({ grass, grass2, dry, dirt, yard, road, mowed, rock })) if (look.colors[k] != null) col.set(look.colors[k]);
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i), y = pos.getY(i);
     c.copy(grass).lerp(grass2, fbm(x * 0.05, z * 0.05, 2));
@@ -221,6 +226,7 @@ export function buildTerrain() {
     // Roads and tracks (`roads`): worn bare, a track mostly in its ruts.
     if (ROADS.any) { const w = ROADS.wear(x, z); if (w) c.lerp(w.kind === 'road' ? road : dirt, w.w * (w.kind === 'road' ? 1 : 0.8)); }
     if (PADS.length) c.lerp(dirt, dusted(x, z) * 0.8);
+    if (bares) bares[i] = Math.max(look.bare(x, z), smoothstep(0.1, 0.28, slope) * 0.8, ROADS.any ? (ROADS.wear(x, z)?.w ?? 0) : 0, PADS.length ? dusted(x, z) : 0);
     // Wet ground at the water: the bank for the first ~0.7 m above a river, a lake or the marsh, and
     // the bed under it, darker (soaked earth and stone are about half as bright) and, in the shader,
     // glossy (wets).
@@ -254,7 +260,8 @@ export function buildTerrain() {
   const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
     vertexColors: true, roughness: 0.95, map: detail, normalMap: detailN, normalScale: new THREE.Vector2(0.6, 0.6),
   }));
-  if (wets && !MAP.winter) {
+  if (bares) dryLand(mesh.material, geo, bares, wets);
+  else if (wets && !MAP.winter) {
     geo.setAttribute('wet', new THREE.BufferAttribute(wets, 1));
     const m = mesh.material;
     m.onBeforeCompile = (sh) => {
@@ -266,6 +273,38 @@ export function buildTerrain() {
   mesh.receiveShadow = true;
   mesh.name = 'terrain';
   return mesh;
+}
+
+// Dry country's ground: grass where it grows, and between it bare cracked earth (Poly Haven's photo,
+// the craters'), its edge broken up by the photographs' own light and dark; both also laid at a
+// second, larger scale, so no pattern shows from a hill; patches of lighter and darker land.
+function dryLand(m, geo, bares, wets) {
+  const load = (f, srgb) => { const x = new THREE.TextureLoader().load(asset(`textures/${f}`)); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 8; if (srgb) x.colorSpace = THREE.SRGBColorSpace; return x; };
+  const t = load('crater.jpg', true), n = load('crater_n.jpg');
+  geo.setAttribute('bare', new THREE.BufferAttribute(bares, 1));
+  geo.setAttribute('wet', new THREE.BufferAttribute(wets ?? new Float32Array(bares.length), 1));
+  m.normalScale.set(1, 1);
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uEarth = { value: t }; sh.uniforms.uEarthN = { value: n };
+    sh.vertexShader = 'attribute float bare, wet;\nvarying float vBare, vWet;\nvarying vec2 vLand;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vBare = bare; vWet = wet; vLand = position.xz;');
+    sh.fragmentShader = `varying float vBare, vWet; varying vec2 vLand; uniform sampler2D uEarth, uEarthN; float gBare;
+      ` + sh.fragmentShader
+      .replace('#include <map_fragment>', `
+        vec2 big = mat2(0.8, 0.6, -0.6, 0.8) * vLand;
+        vec3 g1 = texture2D(map, vMapUv).rgb, g2 = texture2D(map, big / 23.0).rgb;
+        vec3 e1 = texture2D(uEarth, vLand / 3.1).rgb, e2 = texture2D(uEarth, big / 17.0).rgb;
+        float away = smoothstep(14.0, 70.0, length(vViewPosition));      // (from afar only the large scale: no tiles)
+        e1 = mix(e1, e2, away); g1 = mix(g1, g2, away * 0.8);
+        float lum = dot(g1, vec3(0.333)), patchy = dot(texture2D(uEarth, big / 61.0).rgb, vec3(0.333)) * 3.2;
+        gBare = smoothstep(0.38, 0.62, vBare + (0.42 - lum) * 0.5 + (g2.r - 0.5) * 0.35);
+        vec3 grassy = diffuseColor.rgb * mix(1.0, 1.4, away) * g1 * mix(vec3(1.0), g2 * 1.7, 0.6);
+        e1 = mix(vec3(dot(e1, vec3(0.3, 0.6, 0.1))), e1, 0.55) * 1.5;
+        vec3 earthy = e1 * mix(1.0, dot(e2, vec3(0.333)) * 4.5, 0.5 * (1.0 - away)) * mix(vec3(1.02, 1.05, 1.1), diffuseColor.rgb * 2.6, 0.45);
+        diffuseColor.rgb = mix(grassy, earthy, gBare) * mix(0.8, 1.15, clamp(patchy, 0.0, 1.0)) * (1.0 - 0.35 * vWet);`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, 0.32, vWet * 0.85);')
+      .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace(/texture2D\( normalMap, vNormalMapUv \)/g, 'mix(texture2D(normalMap, vNormalMapUv), texture2D(uEarthN, vLand / 3.1), gBare)'));
+  };
+  m.customProgramCacheKey = () => 'terrain-dry';
 }
 
 // Exact segment-vs-heightfield test (sampled + bisection). Returns the hit point or null.

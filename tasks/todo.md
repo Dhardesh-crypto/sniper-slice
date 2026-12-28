@@ -1908,5 +1908,8 @@ Reference: x.com/Leo_Elory/status/2136931844734251487. One vineyard scene; every
   - [x] Built (`src/fx/scopeview.js`), checked in the vineyard; 85 unit tests pass, no measurable frame cost, not played by hand yet
 - [x] Explosion: a fuel fireball some 20 m across that turns to hanging black smoke, a second blast out of it, torn panels, a dust wave, a smoke column and flames on wrecks, and the cloud's shadow on the ground. Films from `tools/fire/make.mjs` (volumes marched on the GPU: a Blender simulation was tried first and came out too soft); `src/fx/flipbook.js` plays them. Three at once cost no more than the old puffs.
   - Still on old puffs: the flamethrower, burning ground, crashed planes' trails. Grenades keep the earlier Blender fireball, with the new dust.
-- [ ] Landscape: low sun, shadows across the valley, natural colours, ground detail, motion blur
+- [x] Landscape: low sun, shadows across the valley, natural colours, ground detail, motion blur
+  - Shadows of hills, woods and houses at any distance (`world/farshadow.js`: one picture of the valley from the sun), cloud shadows, dry grass and bare earth, light through leaves, motion blur (`fx/motionblur.js`, switch in Settings). Only the vineyard in clear weather has the new light (`softLight` for the rest).
+  - Cost 3–4 ms a frame at 1600×900 (16.6 → 20.2 on the hill, 15.8 → 18.7 in the yard); load time the same.
+  - Other missions went white at first (an empty shadow slot): fixed, and `tools/smoke.mjs` now fails on WebGL errors.
 - [ ] Frame rate before and after

@@ -6,9 +6,10 @@ import { VINEYARD_MAP, heightAt, roadCenterZ } from '../world/terrain.js';
 import { dressProps } from '../world/props.js';
 import { vehicleModel } from '../world/vehicle-models.js';
 import { buildCompound, buildRange } from '../world/compound.js';
-import { Builder } from '../world/kit.js';
+import { Builder, M } from '../world/kit.js';
 import { shellHouse } from '../world/ruins.js';
 import { compose, plateau, terraces, lakeBasin, sunkenLane, roadBed } from '../world/landforms.js';
+import { fbm, smoothstep } from '../world/noise.js';
 import { buildCover } from '../world/cover.js';
 
 // The country round the farm, made from the terrain kit (world/landforms.js) on the valley as it
@@ -25,6 +26,17 @@ const TRACKS = [
   { id: 'pond', kind: 'track', path: [[62, 62], [92, 108], [104, 136]] },
   { id: 'farm', kind: 'path', path: [[-120, -62], [-140, -92], [-150, -112]] },
 ];
+// The country in August: grass gone to straw, bare earth between it (world/terrain.js dryLand).
+const bare = (x, z) => smoothstep(0.44, 0.7, fbm(x * 0.022 + 5, z * 0.022 - 9, 4)) * 0.85 + (1 - smoothstep(30, 50, Math.hypot(x - 20, z + 30)))
+  + (x < -10 ? 1 - smoothstep(2.4, 5, Math.abs(z - roadCenterZ(x))) : 0);
+const DRY = {
+  leafLight: 0.65,
+  bare,
+  colors: { grass: 0xada068, grass2: 0xc8b67e, dry: 0xd6c492, dirt: 0xb39a74, yard: 0xb09a74, road: 0xb09a78, mowed: 0xa89e62, rock: 0x9a9384 },
+  grass: { base: 0x55532f, tip: 0x8f8258, dead: 0xaa9a70 },
+  trees: { beech: { crown: [0.42, 0.36, 0.25] }, olive: { crown: [0.86, 0.84, 0.72], far: [0.86, 0.84, 0.72] } },
+  shades: { bush: [0.72, 0.58, 0.42] },
+};
 const land0 = VINEYARD_MAP.heightAt;
 const land = compose(land0, [
   plateau({ area: { ...MILL, r: 14, blend: 46, wobble: 6 }, level: land0(MILL.x, MILL.z) + 7, rough: 0.3 }),
@@ -107,6 +119,8 @@ export default {
     damage: { pads: [[62, -8, 7, 6]], craters: [[20, -75, 5], [31, -84, 4], [8, -83, 3.5]] },   // the ground the war left (terrain.js)
     wallStyle: 'tuscany',               // its walls' photographs (public/textures/styles/)
     ...VINEYARD_MAP,
+    grassDensity: (x, z) => 1 - 0.92 * smoothstep(0.35, 0.8, bare(x, z)),
+    ground: { bush: 1700, rock1: 800, rock2: 5200, rock3: 130, poppy: 900, anemone: 300 },
     heightAt: land,
     waters: land.waters,               // the pond (world/waters.js): deep in the middle, its edge stops you
     roads: TRACKS,                     // paths to the mill, the pond and the farmstead (the road itself is roadCenterZ)
@@ -119,13 +133,18 @@ export default {
       windmills: [{ ...MILL }],
       grass: [{ x: -66, z: 56, r: 9 }, { x: 60, z: -150, r: 9 }, { x: -110, z: -100, r: 9 }, { x: 150, z: 110, r: 9 }],
     },
-    // Late morning in Tuscany: high, warm sun through a light haze.
-    light: { zenith: 50, azimuth: 200, sun: 0xffe4b8, sunIntensity: 2.8, turbidity: 6, clouds: 0.4, warmth: 1.45, saturation: 1.12 },   // (grade: Tuscany: the warmest, fullest)
-    fog: { color: 0xb6c6cd },   // the haze takes the colour of this sky low on the horizon (and so does the far country's)
+    // Late summer, the end of the afternoon: a low sun from the left of your way in, long shadows over
+    // the whole valley (farshadow.js) and the clouds' drifting across it.
+    light: { zenith: 71, azimuth: 225, sun: 0xffd9a6, sunIntensity: 6.2, hemi: 0.42, hemiSky: 0xa9c4ea, hemiGround: 0x7a6440, env: 0.17, turbidity: 5, clouds: 0.42, warmth: 1.1, saturation: 0.96, contrast: 1.12, exposure: 0.74, far: true, cloudShade: 0.6 },   // (grade: Tuscany: the warmest, fullest)
+    // Under cloud, in rain, mist, snow or dusk (conditions.js): the softer light those were made from.
+    softLight: { zenith: 50, azimuth: 200, sun: 0xffe4b8, sunIntensity: 2.8, turbidity: 6, clouds: 0.4, warmth: 1.45, saturation: 1.05 },
+    look: DRY,
+    fog: { color: 0xc3c2b8, near: 180, far: 1500 },   // the haze takes the colour of this sky low on the horizon (and so does the far country's)
     animals: [['cow', 95, 40, 18, 4], ['horse', 80, -2, 8, 1]],   // a few cows in the east field, the farm's horse
   },
   // The compound and the firing range by the start hill.
   site(scene) {
+    M.stone.color.set(0xb3a68c);       // (the low sun falls straight on the compound's walls: weathered, not whitewashed)
     const c = buildCompound(scene), r = buildRange(scene), w = new Builder(scene);
     // The farm's old byre, east of the wall: a shell found it when the front came through.
     shellHouse(w, { x: 62, z: -8, y: heightAt(62, -8), w: 9, d: 7, h: 5.2, seed: 21, tint: '#dcc397', fallen: 1, doors: ['s'], breach: 'w' });

@@ -52,7 +52,7 @@ const HEDGE_LEN = 4;     // m: one section of hedge (its model's length)
 let rockMat = null;
 
 export function buildGround(scene, { boxes = [], water = null }) {
-  const shades = Object.fromEntries(Object.entries(KINDS).map(([k, v]) => [k, v.shade]));
+  const shades = Object.fromEntries(Object.entries(KINDS).map(([k, v]) => [k, activeMap().look?.shades?.[k] ?? v.shade]));
   const parts = modelParts('groundDetail', shades);
   if (!parts) return { chunks: [], solids: [], trees: [] };
   Object.assign(parts, modelParts('groundBiome', shades) ?? {});   // (the biomes' kinds, if this map loaded them)
