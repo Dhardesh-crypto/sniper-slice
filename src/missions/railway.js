@@ -123,6 +123,25 @@ const map = {
     if (x <= 20) c.lerp(road, 1 - smoothstep(2.5, 4, Math.abs(z - ROAD_Z)));
     c.lerp(yard, 0.8 * (x > -25 && x < 25 && z > ROAD_Z - 3 && z < -20 ? 1 : 0));       // the station forecourt
   },
+  // What grows in the yard and round the station (world/ecotope.js): nothing on the main line's stones,
+  // weeds in the sidings; the ways people take besides the guards' rounds and the doors.
+  ecotope: {
+    box: [-240, -80, 210, 50], stay: 0.62,
+    soil(x, z) {
+      const main = Math.min(Math.abs(z), segDist(x, z, BRANCH)), siding = Math.min(Math.abs(z - 10), Math.abs(z - 15), Math.abs(z - 24) + (x > -120 ? 99 : 0));
+      const road = x <= 20 ? smoothstep(2.4, 4.2, Math.abs(z - ROAD_Z)) : 1;
+      return Math.min(0.05 + 0.95 * smoothstep(1.7, 3, main), 0.45 + 0.55 * smoothstep(1.5, 2.6, siding), road);
+    },
+    trails: [
+      { pts: [[-240, ROAD_Z - 0.9], [20, ROAD_Z - 0.9]], w: 0.7, k: 1 }, { pts: [[-240, ROAD_Z + 0.9], [20, ROAD_Z + 0.9]], w: 0.7, k: 1 },   // the road's two ruts
+      { pts: [[0, -36], [0, -21.5]], w: 1.4, k: 1 },                                      // the station's forecourt
+      [[20, -36], [44, -26], [72, -16], [100, -20]],                                      // the road's end to the signal box
+      [[52, -4.6], [54, 4], [51, 17]],                                                    // across the lines from the platform to the goods shed
+      [[-62, -5], [-70, 5], [-96, 20], [-110, 31]],                                       // the platform to the coal stage
+      [[214, 74], [196, 48], [150, 30], [104, 20]],                                       // the lane in from the fields
+      [[-130, 6], [-130, 24]], [[-92, 62], [-96, 40], [-104, 31]],                        // the engine shed; the mill's track
+    ],
+  },
   truck: { from: -600, stop: -130 },
   reinforceHome: [-30, -30],
   flee: [-60, -45],

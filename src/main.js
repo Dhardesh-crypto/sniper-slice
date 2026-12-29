@@ -17,6 +17,7 @@ import { loadAssets, assets, loadModel, weaponModelKey } from './world/character
 import { loadProps, dressSite } from './world/props.js';
 import { usePhotoTextures } from './world/textures.js';
 import { skinBuildings } from './world/skins.js';
+import { mossWalls } from './world/ecotope-view.js';
 import { updateLods } from './world/lod.js';
 import { MapView } from './ui/map.js';
 import { Search } from './player/search.js';
@@ -1133,6 +1134,7 @@ if (loadedSlot) {
 playBtn.textContent = 'Warming up…';
 await Promise.race([Promise.all([skinsReady, horizonReady]), new Promise(r => setTimeout(r, 12000))]);   // (a slow line doesn't hold the game for ever)
 if (activeMap().winter) applyWinter(scene);
+mossWalls(scene);                                                // (the feet of the walls that never dry: world/ecotope-view.js)
 const uploadTextures = (root) => root.traverse((o) => { for (const m of [].concat(o.material ?? [])) for (const v of Object.values(m)) if (v?.isTexture) renderer.initTexture(v); });
 async function warmUp() {
   uploadTextures(scene);

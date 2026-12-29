@@ -8,6 +8,7 @@ import { craters } from './ruins.js';
 import { buildTerrain, heightAt, intersectTerrain, clampToPlay, activeMap, MAP_HALF, waterAt, waterBodyAt, waterBodies } from './terrain.js';
 import { buildTrees, buildGrass, buildNearGrass, windUniforms, cullTreeChunks } from './vegetation.js';
 import { buildGround, cullGround } from './ground.js';
+import { growEcotope } from './ecotope-view.js';
 import { mergeDecor } from './kit.js';
 import { dressInteriors } from './interior.js';
 import { armNests } from './mgnest.js';
@@ -82,6 +83,8 @@ export class World {
     const ground = buildGround(scene, { boxes: b.boxes, water: activeMap().waterLevel ?? null });
     craters(scene);
     this.groundChunks = ground.chunks;
+    this.ecotope = growEcotope(this, scene, ground.parts ?? {});           // (what grows on the site itself, where, and why: ecotope.js)
+    if (this.ecotope) this.groundChunks.push(...this.ecotope.chunks);
     this.hedgePosts = ground.hedgePosts ?? [];        // (hedges are walls to the guards' routes too: ai/nav.js)
     this.solids.push(...ground.solids);
     for (const t of ground.trees) {

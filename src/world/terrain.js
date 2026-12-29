@@ -3,6 +3,7 @@
 // Other modules import MAP_HALF, COMPOUND, START_HILL, heightAt… as live values, so they follow
 // whichever map `useMap` puts in place before the world is built.
 import * as THREE from 'three';
+import { ecoOn, ecoUniforms, ECO_READ } from './ecotope-map.js';
 import { asset } from '../core/version.js';
 import { fbm, lerp, smoothstep } from './noise.js';
 import { textures } from './textures.js';
@@ -303,6 +304,12 @@ function dryLand(m, geo, bares, wets, earth = [1.02, 1.05, 1.1, 0.55]) {   // ea
         e1 = mix(e1, e2, away); g1 = mix(g1, g2, away * 0.8);
         float lum = dot(g1, vec3(0.333)), patchy = dot(texture2D(uEarth, big / 61.0, vSteep).rgb, vec3(0.333)) * 3.2;
         gBare = max(smoothstep(0.38, 0.62, vBare + (0.42 - lum) * 0.5 + (g2.r - 0.5) * 0.35), vFace.w);
+        #ifdef ECOTOPE
+          // (what grows on the site, ecotope.js: green covers the soil, a walked way lays it bare again; the photo's grain breaks the edges)
+          vec4 eco = ecoAt(vLand);
+          float green = smoothstep(0.3, 0.62, eco.r + (lum - 0.42) * 0.7), trod = smoothstep(0.34, 0.6, eco.g + (0.42 - lum) * 0.45), mossy = smoothstep(0.35, 0.7, eco.b + (0.4 - lum) * 0.6);
+          gBare = max(gBare * (1.0 - green), trod);
+        #endif
         if (vFace.w > 0.0) {                                              // (a cliff: laid from the side it faces)
           vec2 s = (abs(vFace.x) > abs(vFace.z) ? vec2(vLand.y, vFace.y) : vec2(vLand.x, vFace.y)) / 6.5;
           vec2 sx = vec2(length(dFdx(vLand)), dFdx(vFace.y)) / 6.5, sy = vec2(length(dFdy(vLand)), dFdy(vFace.y)) / 6.5;   // (no seam where the side changes)
@@ -311,11 +318,17 @@ function dryLand(m, geo, bares, wets, earth = [1.02, 1.05, 1.1, 0.55]) {   // ea
         vec3 grassy = diffuseColor.rgb * mix(1.0, 1.4, away) * g1 * mix(vec3(1.0), g2 * 1.7, 0.6);
         e1 = mix(vec3(dot(e1, vec3(0.3, 0.6, 0.1))), e1, uSoil.w) * 1.5;
         vec3 earthy = e1 * mix(1.0, dot(e2, vec3(0.333)) * 4.5, 0.5 * (1.0 - away)) * mix(uSoil.rgb, diffuseColor.rgb * 2.6, 0.45);
-        diffuseColor.rgb = mix(grassy, earthy, gBare) * mix(0.8, 1.15, clamp(patchy, 0.0, 1.0)) * (1.0 - 0.35 * vWet);`)
+        diffuseColor.rgb = mix(grassy, earthy, gBare) * mix(0.8, 1.15, clamp(patchy, 0.0, 1.0)) * (1.0 - 0.35 * vWet);
+        #ifdef ECOTOPE
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.23, 0.085) * (0.35 + 1.5 * lum) * mix(1.0, 1.25, away), green * (1.0 - trod) * 0.8);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.085, 0.11, 0.035) * (0.5 + 1.4 * lum), mossy * (1.0 - trod) * 0.7);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.5, 0.43, 0.33) * (0.72 + 1.1 * dot(e1, vec3(0.333))), trod * 0.75);    // (packed, dusty)
+        #endif`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, 0.32, vWet * 0.85);')
       .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace(/texture2D\( normalMap, vNormalMapUv \)/g, 'mix(texture2D(normalMap, vNormalMapUv), texture2D(uEarthN, vLand / 3.1, vSteep), gBare)'));
   };
-  m.customProgramCacheKey = () => 'terrain-dry';
+  if (ecoOn(MAP)) { const dry = m.onBeforeCompile; m.defines = { ...m.defines, ECOTOPE: '' }; m.onBeforeCompile = (sh) => { dry(sh); Object.assign(sh.uniforms, ecoUniforms); sh.fragmentShader = ECO_READ + sh.fragmentShader; }; }
+  m.customProgramCacheKey = () => 'terrain-dry' + (ecoOn(MAP) ? '-eco' : '');
 }
 
 // Exact segment-vs-heightfield test (sampled + bisection). Returns the hit point or null.

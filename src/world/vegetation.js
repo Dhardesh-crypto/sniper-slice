@@ -2,6 +2,7 @@
 // including tall-grass patches that will hide a crouched or prone player.
 import * as THREE from 'three';
 import { foliageTexture } from './foliage-mips.js';
+import { ecoOn, ecoUniforms, ECO_READ } from './ecotope-map.js';
 import { heightAt, normalAt, COMPOUND, START_HILL, roadCenterZ, inPlayArea, MAP_HALF_X, MAP_HALF_Z, PLAY_HALF_X, PLAY_HALF_Z, keepClear, activeMap, activeBiome, waterSurfaceAt, roadList, waterBodies } from './terrain.js';
 import { makeKit, landHelpers } from './planting.js';
 import { recipeFor } from './biomes.js';
@@ -439,7 +440,7 @@ export function cullTreeChunks(chunks, viewer, far = Infinity, zoom = 1) {
 }
 
 
-function tuftGeometry(rng, blades, height) {
+export function tuftGeometry(rng, blades, height) {
   const look = activeMap().winter ? null : activeMap().look?.grass;
   if (look) return dryTuft(rng, blades, height, look);
   const positions = [], colors = [];
@@ -496,7 +497,7 @@ const patchy = (at) => `
 // (a dry blade lets the sun through: the same light whichever face you see)
 const litBothSides = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); };
 
-function grassMaterial() {
+export function grassMaterial() {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   mat.onBeforeCompile = (shader) => {
     if (activeMap().look?.grass) litBothSides(shader);
@@ -658,19 +659,20 @@ export function buildNearGrass(scene, patches) {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   mat.onBeforeCompile = (shader) => {
     if (activeMap().look?.grass) litBothSides(shader);
-    Object.assign(shader.uniforms, uniforms, { uTime: windUniforms.uTime, uWind: windUniforms.uWind });
+    Object.assign(shader.uniforms, uniforms, ecoOn(activeMap()) ? ecoUniforms : {}, { uTime: windUniforms.uTime, uWind: windUniforms.uWind });
     shader.vertexShader = `attribute vec3 aOffset;
       uniform vec2 uCenter; uniform float uSize; uniform vec2 uHalf; uniform float uTime; uniform vec2 uWind;
-      uniform sampler2D uHeight; uniform sampler2D uMask;\n` + shader.vertexShader.replace('#include <begin_vertex>', `
+      uniform sampler2D uHeight; uniform sampler2D uMask;\n${ecoOn(activeMap()) ? ECO_READ : ''}` + shader.vertexShader.replace('#include <begin_vertex>', `
       #include <begin_vertex>
       vec2 rel = mod(aOffset.xy - uCenter + 0.5 * uSize, uSize) - 0.5 * uSize;
       vec2 wxz = uCenter + rel;
       vec2 tuv = (wxz + uHalf) / (2.0 * uHalf);
       float ground = texture2D(uHeight, tuv).r;
       float dens = texture2D(uMask, tuv).r;
+      ${ecoOn(activeMap()) ? 'vec4 eco = ecoAt(wxz); dens = max(dens, smoothstep(0.25, 0.75, eco.r) * (1.0 - smoothstep(0.2, 0.45, eco.g))); float low = 1.0 - 0.38 * smoothstep(0.0, 0.3, eco.a) * (1.0 - 0.6 * smoothstep(0.6, 0.95, eco.r));   // (and on the site what ecotope.js grows there)' : ''}
       float hash = fract(sin(dot(aOffset.xy, vec2(12.9898, 78.233))) * 43758.5453);
       float edge = 1.0 - smoothstep(uSize * 0.32, uSize * 0.48, length(rel));
-      float sc = aOffset.z * step(hash, dens) * edge;
+      float sc = aOffset.z * step(hash, dens) * edge${ecoOn(activeMap()) ? ' * low' : ''};
       float hN = clamp(position.y / 0.45, 0.0, 2.0);
       float phase = uTime * 2.4 + wxz.x * 0.23 + wxz.y * 0.19;
       float gust = 0.65 + 0.35 * sin(uTime * 0.6 + wxz.x * 0.02 + wxz.y * 0.015);

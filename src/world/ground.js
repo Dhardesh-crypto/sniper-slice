@@ -137,7 +137,7 @@ export function buildGround(scene, { boxes = [], water = null }) {
     add('hedge', K, parts.hedge, parts.hedge.material, byChunk);
   }
   // (hedgePosts: where the hedges stand, for the guards' route map: ai/nav.js)
-  return { chunks: [...chunks.values()], solids, trees, hedgePosts };
+  return { chunks: [...chunks.values()], solids, trees, hedgePosts, parts };
 
   // One kind's instances, a mesh per chunk.
   function add(kind, K, part, mat, byChunk) {
@@ -160,7 +160,7 @@ export function buildGround(scene, { boxes = [], water = null }) {
 export function cullGround(chunks, viewer, zoom = 1) {
   const z = Math.min(zoom, 4);
   for (const c of chunks) {
-    const dx = Math.max(0, Math.abs(c.x - viewer.x) - CHUNK / 2), dz = Math.max(0, Math.abs(c.z - viewer.z) - CHUNK / 2);
+    const h = c.half ?? CHUNK / 2, dx = Math.max(0, Math.abs(c.x - viewer.x) - h), dz = Math.max(0, Math.abs(c.z - viewer.z) - h);
     const d2 = dx * dx + dz * dz;
     for (const e of c.meshes) e.mesh.visible = d2 < (e.range * z) ** 2;
   }

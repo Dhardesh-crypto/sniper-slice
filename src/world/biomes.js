@@ -203,5 +203,5 @@ export function plantProps(map) {
   const g = groundCounts(map) ?? {};
   const second = map?.hedges?.length || Object.keys(g).some(k => BIOME_KINDS.includes(k));
   const flowers = groundCounts(map) ? Object.keys(g).some(k => FLOWER_KINDS.includes(k)) : !biomeOf(map);
-  return [...trees, ...(second ? ['groundBiome'] : []), ...(flowers ? ['groundFlowers'] : [])];
+  return [...trees, ...(second ? ['groundBiome'] : []), ...(flowers || map?.ecotope ? ['groundFlowers'] : [])];
 }
