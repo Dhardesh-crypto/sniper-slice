@@ -14,7 +14,7 @@ import { dressInteriors } from './interior.js';
 import { armNests } from './mgnest.js';
 import { storeys } from './buildings.js';
 
-import { buildHorizon } from './horizon.js';
+import { buildHorizon, lightHorizon } from './horizon.js';
 import { makeWater, makeWaterBody } from './water.js';
 import { setEnvironment } from './materials.js';
 
@@ -213,6 +213,7 @@ export class World {
     this.hemi.color.set(L.hemiSky); this.hemi.groundColor.set(L.hemiGround); this.hemi.intensity = L.hemi;
     this.sun.color.set(L.sun); this.sun.intensity = L.sunIntensity;
     this.farShadows(L);
+    lightHorizon();
     return L;
   }
 

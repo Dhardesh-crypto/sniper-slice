@@ -88,7 +88,6 @@ function panorama(tex, k) {
   // Unlit: the render already has the mission's light and haze in it, as radiance / k (the sky near
   // the horizon is many times brighter than a texture holds), and it's tone-mapped with the rest.
   const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
-  mat.color.setScalar(k);
   // The far hills read flat: the render's haze, right for the distance, leaves their light and shade
   // only a few percent apart. Local contrast brings it back: each texel's difference from the
   // country round it (a blurred mip, 3.5 levels down, about 10 texels), as a ratio of brightness, is
@@ -106,10 +105,14 @@ function panorama(tex, k) {
       const vec3 LUMA = vec3( 0.2126, 0.7152, 0.0722 );
       float lr = dot( sampledDiffuseColor.rgb, LUMA ) / max( dot( wide4.rgb, LUMA ), 1e-4 );
       sampledDiffuseColor.rgb *= mix( 1.0, clamp( pow( lr, 0.8 ), 0.75, 1.35 ), solid );
-      diffuseColor *= sampledDiffuseColor;`);
+      diffuseColor *= sampledDiffuseColor;
+      diffuseColor.rgb = mix( diffuseColor.rgb, uEvening.rgb, uEvening.a );`);
+    sh.uniforms.uEvening = uEvening;
+    sh.fragmentShader = 'uniform vec4 uEvening;\n' + sh.fragmentShader;
   };
   mat.customProgramCacheKey = () => 'horizon-panorama';
-  mat.opacity = 1 - (activeMap().horizonFade ?? 0);   // (under cloud, rain or mist the far country fades)
+  far = { mat, k };
+  lightHorizon();
   const m = new THREE.Mesh(g, mat);
   m.frustumCulled = false;
   m.renderOrder = -5;
@@ -117,6 +120,21 @@ function panorama(tex, k) {
   // Centred on whichever camera draws it (the player's, the kill cam's).
   m.onBeforeRender = (renderer, scene, camera) => { m.position.copy(camera.position); m.updateMatrixWorld(); };
   return m;
+}
+
+// The far country in the light there is now: the picture was rendered by day, so at dusk it's dimmed
+// and coloured (map.horizonLight), or it stood white against the evening sky; under cloud, rain or
+// mist it fades. Again when evening falls during a mission (world.relight).
+let far = null;
+const uEvening = { value: new THREE.Vector4(0, 0, 0, 0) };   // the evening's haze over it: colour, share
+const EVENING = 0.45;
+export function lightHorizon() {
+  if (!far) return;
+  const map = activeMap();
+  far.mat.color.setRGB(...(map.horizonLight ?? [1, 1, 1])).multiplyScalar(far.k);
+  far.mat.opacity = 1 - (map.horizonFade ?? 0);
+  const haze = new THREE.Color(map.fog?.color ?? 0xb9c6cc);
+  uEvening.value.set(haze.r, haze.g, haze.b, map.horizonLight ? EVENING : 0);   // (the nearer hills' own haze, so far ones aren't darker)
 }
 
 // Resolves when the far country's panorama is in (or isn't coming): main.js waits for it before

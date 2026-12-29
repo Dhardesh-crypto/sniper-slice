@@ -48,13 +48,13 @@ export function pickConditions(map, seed, season = 'random') {
 // (a mission's `evening`: main.js nightfall): the same evening either way.
 export function duskOf(map) {
   const L = { ...LIGHT, ...(map.softLight ?? map.light) };
-  const fog = new THREE.Color(map.fog?.color ?? 0xb9c6cc).lerp(new THREE.Color(0x8c7c84), 0.6).multiplyScalar(0.72);
+  const fog = new THREE.Color(map.fog?.color ?? 0xb9c6cc).lerp(new THREE.Color(0x8c7c84), 0.6).multiplyScalar(0.42);   // (no brighter than the evening sky it stands against)
   return {
     light: { ...L, zenith: 87, sun: 0xff8448, sunIntensity: L.sunIntensity * 0.45, turbidity: 9, rayleigh: 3.4, clouds: 0.45,
       hemi: (L.hemi ?? 0.5) * 1.6, hemiSky: 0x8c9cc4, hemiGround: 0x5a4c3e, env: (L.env ?? 0.22) * 1.35, exposure: (L.exposure ?? 0.85) + 0.25,
       warmth: (L.warmth ?? 1) + 0.4 },   // (the low sun warms the grade)
     fog: { color: fog.getHex(), near: 220, far: 1300 },
-    horizonFade: 0.55, sightScale: 0.75, dusk: true,
+    horizonFade: 0, horizonLight: [0.058, 0.044, 0.05], sightScale: 0.75, dusk: true,   // (the far country was rendered by day: horizon.js)
   };
 }
 

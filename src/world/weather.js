@@ -7,6 +7,7 @@ import { heightAt, activeMap } from './terrain.js';
 const RAIN_DROPS = 2200;
 const RAIN_BOX = { x: 44, y: 26, z: 44 };   // m round the camera
 const MIST_PUFFS = 46;
+const mistColor = () => activeMap().dusk ? 0x6b6470 : 0xe6e9ec;   // (unlit: by day's white it glowed at dusk)
 const SNOW_BOX = 30;                        // m round the camera
 const _b = new THREE.Vector3(), _fwd = new THREE.Vector3();
 const MIST_REACH = 170;                     // m: puffs further off than this drift back in front of you
@@ -124,7 +125,7 @@ export class Weather {
     const tex = softCloud();
     this.mist = [];
     for (let i = 0; i < MIST_PUFFS; i++) {
-      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0xe6e9ec, transparent: true, opacity: 0.55 * level, depthWrite: false, fog: true }));
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: mistColor(), transparent: true, opacity: 0.55 * level, depthWrite: false, fog: true }));
       s.userData.noAO = true;
       s.scale.set(34 + Math.random() * 26, 9 + Math.random() * 5, 1);
       this.place(s, true);
@@ -143,6 +144,7 @@ export class Weather {
   tickMist(dt) {
     const wind = this.world.wind ?? new THREE.Vector3(), p = this.player.pos;
     for (const s of this.mist) {
+      s.material.color.set(mistColor());     // (evening may have fallen)
       s.position.x += wind.x * 0.25 * dt;
       s.position.z += wind.z * 0.25 * dt;
       s.position.y += (heightAt(s.position.x, s.position.z) + 3 - s.position.y) * Math.min(1, dt * 0.5);

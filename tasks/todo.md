@@ -1939,4 +1939,10 @@ Reference: x.com/Leo_Elory/status/2136931844734251487. One vineyard scene; every
 - [x] Supplies and work benches lie on trodden ground, so none is lost in the grass. Winter keeps its snow: the rules are off.
 - Cost: the plants up to about 1 ms a frame (the Mac was busy; the ground and moss shading not measured apart), about 0.3 s of loading. From the start hill hardly anything changes.
 - Checked: 92 tests, build, smoke on railway and town, pictures in clear weather, rain, dusk, winter. Not played by hand; plants hide nobody from the guards.
-- [ ] Seen, and there before this: at dusk the hill behind the railway has a hard white edge, and grass glows orange in shadow.
+- [ ] Seen, and there before this: at dusk grass glows orange in shadow. (The white edge on the hill: fixed, below.)
+
+## 29 December 2026: the far country at dusk (branch dusk-edge, not live)
+
+- [x] The white edge behind the railway: the far mountains are a picture rendered by day and kept that brightness at dusk, in every mission with one. `lightHorizon()` (world/horizon.js) dims, hazes and makes them solid, also when evening falls during a mission.
+- [x] The dusk haze was brighter than the evening sky, so distant hills and sea stood out pale: darker now. The airfield's mist patches no longer glow at dusk.
+- Checked: 92 tests, build, smoke on railway and airfield, pictures at dusk in eight missions, evening falling in three, winter dusk, daylight unchanged. Not played by hand: guards far off at dusk stand against a darker haze than before.
