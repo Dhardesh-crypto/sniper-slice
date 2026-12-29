@@ -1928,7 +1928,7 @@ Reference: x.com/Leo_Elory/status/2136931844734251487. One vineyard scene; every
 - [ ] Not the crouch: the editor's is a 0.6 m/s sneak, he crouch-walks at 1.8 m/s; the old clip stays.
 - Checked: tests, smoke on two missions, old and new filmed side by side, walk to sprint to stop on the stick. Not played by hand; guards keep their own gaits.
 
-## 28 December 2026: his crouched walk from a recording (branch recorded-crouch, not live)
+## 28 December 2026: his crouched walk from a recording (live)
 
 - [x] The recorded walk (CMU 02_01) bent low: hips down, trunk forward, steps a quarter longer (`crouch` in tools/mocap-gaits.mjs → anim_player_crouch.glb). A recorded sneak is too slow for 1.8 m/s. A stride takes 0.85 s instead of 0.63; the weight-bearing foot slides a third as much; the head is as low as before.
 - Checked: 85 tests, build, smoke on two missions, walk to crouch to kneel to aiming, a 35% slope up and down. Not played by hand; guards keep the old clip.
