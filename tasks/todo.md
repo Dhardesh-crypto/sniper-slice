@@ -1933,7 +1933,7 @@ Reference: x.com/Leo_Elory/status/2136931844734251487. One vineyard scene; every
 - [x] The recorded walk (CMU 02_01) bent low: hips down, trunk forward, steps a quarter longer (`crouch` in tools/mocap-gaits.mjs → anim_player_crouch.glb). A recorded sneak is too slow for 1.8 m/s. A stride takes 0.85 s instead of 0.63; the weight-bearing foot slides a third as much; the head is as low as before.
 - Checked: 85 tests, build, smoke on two missions, walk to crouch to kneel to aiming, a 35% slope up and down. Not played by hand; guards keep the old clip.
 
-## 29 December 2026: the railway's plants grow for a reason (branch ecotope, not live)
+## 29 December 2026: the railway's plants grow for a reason (live)
 
 - [x] `src/world/ecotope.js` works out sun, damp, wall feet and footsteps (guards' beats, trails, ways between doors) on a half-metre grid; grass, ferns, poppies, bare paths and moss on shaded walls follow from that. The station yard had nothing growing at all. `?noeco` shows it without.
 - [x] Supplies and work benches lie on trodden ground, so none is lost in the grass. Winter keeps its snow: the rules are off.
