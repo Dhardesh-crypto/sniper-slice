@@ -1941,7 +1941,7 @@ Reference: x.com/Leo_Elory/status/2136931844734251487. One vineyard scene; every
 - Checked: 92 tests, build, smoke on railway and town, pictures in clear weather, rain, dusk, winter. Not played by hand; plants hide nobody from the guards.
 - [ ] Seen, and there before this: at dusk grass glows orange in shadow. (The white edge on the hill: fixed, below.)
 
-## 29 December 2026: the far country at dusk (branch dusk-edge, not live)
+## 29 December 2026: the far country at dusk (live)
 
 - [x] The white edge behind the railway: the far mountains are a picture rendered by day and kept that brightness at dusk, in every mission with one. `lightHorizon()` (world/horizon.js) dims, hazes and makes them solid, also when evening falls during a mission.
 - [x] The dusk haze was brighter than the evening sky, so distant hills and sea stood out pale: darker now. The airfield's mist patches no longer glow at dusk.
