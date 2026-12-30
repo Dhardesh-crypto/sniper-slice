@@ -497,10 +497,30 @@ const patchy = (at) => `
 // (a dry blade lets the sun through: the same light whichever face you see)
 const litBothSides = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); };
 
+// With the sun nearly down, blades leaning to it (dryTuft) would shine sixteen times brighter than
+// the ground they stand in (three times by day), on slopes turned from it too: grass glowing in the
+// shade. So as the sun sinks a blade takes most of its light from the lie of its own ground (30 Dec 2026).
+const lowSun = { uLowSun: { value: 0 } };
+export function grassSun(zenith) { lowSun.uLowSun.value = 0.82 * THREE.MathUtils.smoothstep(zenith, 80, 87); }
+const groundLit = (shader, decl, ground) => {
+  shader.uniforms.uLowSun = lowSun.uLowSun;
+  shader.vertexShader = `uniform float uLowSun;\n${decl}` + shader.vertexShader.replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+      { ${ground} objectNormal = normalize(mix(objectNormal, gN, uLowSun)); }`);
+};
+
+// The lie of the ground under each tuft of a mesh, for groundLit (its geometry shares the tuft's buffers).
+export function tellGround(im) {
+  const own = new THREE.BufferGeometry(), a = im.instanceMatrix.array, lie = new Float32Array(im.count * 2), n = new THREE.Vector3();
+  for (const [k, v] of Object.entries(im.geometry.attributes)) own.setAttribute(k, v);
+  for (let i = 0; i < im.count; i++) { normalAt(a[i * 16 + 12], a[i * 16 + 14], n); lie[i * 2] = n.x; lie[i * 2 + 1] = n.z; }
+  own.setAttribute('aGround', new THREE.InstancedBufferAttribute(lie, 2));
+  im.geometry = own;
+}
+
 export function grassMaterial() {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   mat.onBeforeCompile = (shader) => {
-    if (activeMap().look?.grass) litBothSides(shader);
+    if (activeMap().look?.grass) { litBothSides(shader); groundLit(shader, 'attribute vec2 aGround;\n', 'vec3 gN = vec3(aGround.x, sqrt(max(0.0, 1.0 - dot(aGround, aGround))), aGround.y);'); }
     shader.uniforms.uTime = windUniforms.uTime;
     shader.uniforms.uWind = windUniforms.uWind;
     shader.vertexShader = 'uniform float uTime;\nuniform vec2 uWind;\n' + shader.vertexShader.replace(
@@ -582,6 +602,7 @@ export function buildGrass(scene) {
       if (!list.length) continue;
       const im = new THREE.InstancedMesh(geo, mat, list.length);
       list.forEach((mm, i) => im.setMatrixAt(i, mm));
+      tellGround(im);
       im.receiveShadow = true;
       // (dry grass has blades thinner than a pixel from afar: the AO made black blots of its patches,
       // drawn even over the trees in front of them, 28 Dec 2026)
@@ -636,6 +657,7 @@ export function buildNearGrass(scene, patches) {
       if (grassDensity) d *= grassDensity(x, z);
       if (activeMap().winter) d *= 0.3;
       mask[k * 4] = d * 255;
+      mask[k * 4 + 1] = nrm.x * 127 + 128; mask[k * 4 + 2] = nrm.z * 127 + 128;   // (the lie of the ground: groundLit)
       mask[k * 4 + 3] = 255;
     }
   }
@@ -680,6 +702,9 @@ export function buildNearGrass(scene, patches) {
       transformed *= sc;
       transformed.xz += bend * hN * hN * sc;
       transformed += vec3(wxz.x, ground - 0.04, wxz.y);` + (activeMap().look?.grass ? patchy('wxz') : ''));
+    if (activeMap().look?.grass) groundLit(shader, '', `vec2 gw = uCenter + mod(aOffset.xy - uCenter + 0.5 * uSize, uSize) - 0.5 * uSize;
+        vec2 gt = texture2D(uMask, (gw + uHalf) / (2.0 * uHalf)).gb * (255.0 / 127.0) - 128.0 / 127.0;
+        vec3 gN = vec3(gt.x, sqrt(max(0.0, 1.0 - dot(gt, gt))), gt.y);`);
   };
   const mesh = new THREE.InstancedMesh(geo, mat, COUNT);
   mesh.frustumCulled = false;

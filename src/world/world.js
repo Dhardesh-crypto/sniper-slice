@@ -6,7 +6,7 @@ import { setAtmosphere } from './atmosphere.js';
 import { bakeFarShadows, driftClouds } from './farshadow.js';
 import { craters } from './ruins.js';
 import { buildTerrain, heightAt, intersectTerrain, clampToPlay, activeMap, MAP_HALF, waterAt, waterBodyAt, waterBodies } from './terrain.js';
-import { buildTrees, buildGrass, buildNearGrass, windUniforms, cullTreeChunks } from './vegetation.js';
+import { buildTrees, buildGrass, buildNearGrass, windUniforms, cullTreeChunks, grassSun } from './vegetation.js';
 import { buildGround, cullGround } from './ground.js';
 import { growEcotope } from './ecotope-view.js';
 import { mergeDecor } from './kit.js';
@@ -135,6 +135,7 @@ export class World {
     const L = { ...LIGHT, ...activeMap().light };
     this.sunDir = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(L.zenith), THREE.MathUtils.degToRad(L.azimuth));
     renderer.toneMappingExposure = L.exposure;
+    grassSun(L.zenith);
     const sky = new Sky();
     sky.scale.setScalar(4000);
     const u = sky.material.uniforms;
@@ -203,6 +204,7 @@ export class World {
     const scene = this.scene, renderer = this.renderer, L = { ...LIGHT, ...activeMap().light }, u = this.sky.material.uniforms;
     this.sunDir.setFromSphericalCoords(1, THREE.MathUtils.degToRad(L.zenith), THREE.MathUtils.degToRad(L.azimuth));
     renderer.toneMappingExposure = L.exposure;
+    grassSun(L.zenith);
     u.turbidity.value = L.turbidity; u.rayleigh.value = L.rayleigh; u.cloudCoverage.value = L.clouds;
     u.sunPosition.value.copy(this.sunDir);
     this.bakeEnv(L.env);

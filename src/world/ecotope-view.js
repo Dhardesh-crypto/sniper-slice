@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { survey, plants, groundImage } from './ecotope.js';
 import { heightAt, activeMap, roadList } from './terrain.js';
-import { tuftGeometry, grassMaterial } from './vegetation.js';
+import { tuftGeometry, grassMaterial, tellGround } from './vegetation.js';
 import { makeRng } from './noise.js';
 import { ecoOn, ecoUniforms, ECO_READ } from './ecotope-map.js';
 
@@ -76,7 +76,7 @@ export function growEcotope(world, scene, models) {
     const [kind, cx, cz] = k.split(','), part = parts[kind], im = new THREE.InstancedMesh(part.geometry, part.material, ps.length);
     ps.forEach((p, i) => im.setMatrixAt(i, m.compose(at.set(p.x, heightAt(p.x, p.z) - 0.03, p.z), q.setFromAxisAngle(up, p.a), s.setScalar(p.s))));
     im.castShadow = kind === 'bush'; im.receiveShadow = true;
-    if (/^t/.test(kind)) im.userData.noAO = true;     // (blades thinner than a pixel from afar: vegetation.js)
+    if (/^t/.test(kind)) { im.userData.noAO = true; tellGround(im); }     // (blades thinner than a pixel from afar: vegetation.js)
     im.computeBoundingSphere();
     scene.add(im);
     const c = `${cx},${cz}`;

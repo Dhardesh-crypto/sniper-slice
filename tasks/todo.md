@@ -1946,3 +1946,8 @@ Reference: x.com/Leo_Elory/status/2136931844734251487. One vineyard scene; every
 - [x] The white edge behind the railway: the far mountains are a picture rendered by day and kept that brightness at dusk, in every mission with one. `lightHorizon()` (world/horizon.js) dims, hazes and makes them solid, also when evening falls during a mission.
 - [x] The dusk haze was brighter than the evening sky, so distant hills and sea stood out pale: darker now. The airfield's mist patches no longer glow at dusk.
 - Checked: 92 tests, build, smoke on railway and airfield, pictures at dusk in eight missions, evening falling in three, winter dusk, daylight unchanged. Not played by hand: guards far off at dusk stand against a darker haze than before.
+
+## 30 December 2026: grass glowing in the shade at dusk (branch dusk-grass, not live)
+- [x] Cause: dry grass is lit by a fixed lean to the sun (vegetation.js dryTuft), whatever ground it stands on: 2-3 times the ground's light by day, 16 times with the sun at the horizon, on slopes turned from it too.
+- [x] Fix: as the sun sinks past 80° a blade takes most of its light from the lie of its own ground (groundLit, tellGround, grassSun); nothing changes by day.
+- [x] Checked in pictures: railway, vineyard, airfield, harbour, flak at dusk, evening falling on the railway, the vineyard by day (the same). Not played by hand.
