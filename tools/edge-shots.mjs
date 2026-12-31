@@ -2,6 +2,7 @@
 // Fixed cameras on the buildings' edges, for before-and-after pictures: each view drawn through the
 // whole post chain (as look-shots.js does) in a headless Chromium on the graphics chip, muted.
 // views.json: [{ mission, weather?, name, from: [x, y, z], to: [x, y, z], fov?, ground?: true }]
+//   js: runs in the page just before the picture (w: the world).
 //   ground: both heights count from the floor under the camera. fov 55 is the eye, 7.5 the 4× scope.
 // BENCH=1: no pictures, each view's GPU frame time instead (5 runs of 60 draws, the median), draw
 // calls and triangles. QUERY='noedges' adds to the page's address. JS='…' (or a file.js) runs once the game is up.
@@ -59,6 +60,7 @@ const SHOT = `async (v, bench) => {
   cam.position.copy(from); cam.lookAt(to); cam.updateMatrixWorld();
   w.cullTrees?.(cam.position, Math.tan(THREE.MathUtils.degToRad(55) / 2) / Math.tan(THREE.MathUtils.degToRad(v.fov ?? 55) / 2));
   w.focusShadows?.(to);
+  if (v.js) eval(v.js);
   w.scene.traverse(o => { if (o.isSkinnedMesh) o.visible = false; });
   g.avatar.root.visible = false;
   g.post.setCamera(cam);

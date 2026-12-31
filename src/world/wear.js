@@ -26,7 +26,7 @@ import { cloneMat } from './materials.js';
 import { NOISE_GLSL } from './procedural.js';
 import { wornEdges, stoneAt, hash, noise, smooth } from './relief.js';
 
-const CELL = 24, NEAR = 28;              // metres; how near the worn edges are drawn (× the scope's zoom)
+const CELL = 24, NEAR = 80;              // metres; how near the worn edges are drawn (× the scope's zoom)
 const OUT = 0.012;                       // the most anything may stand out of its block
 // The lines across an edge's strip, metres from the edge: close where it turns.
 const ACROSS = [0, 0.013, 0.035, 0.07, 0.115, 0.17, 0.24, 0.32];
@@ -216,7 +216,7 @@ function wearBox(b, near, kind, tile, cellAt, faces, keep) {
     // Lay a grid of lines (as, cs) into the cells: worn, or flat as the block is.
     const lay = (as, cs, list, worn) => {
       const C = cellAt((as[0] + as[as.length - 1]) / 2, (cs[0] + cs[cs.length - 1]) / 2, I, J, N, at);
-      const ids = [], w = as.length, H = cs.length, rel = [], at3 = [], to = [], bb = [];
+      const ids = [], w = as.length, H = cs.length, tilt = [], rel = [], at3 = [], to = [], bb = [];
       if (worn) for (const c of cs) for (const a of as) { rel.push(lift(a, c, _p, _d)); bb.push(bare); at3.push(_p.x, _p.y, _p.z); to.push(_d.x, _d.y, _d.z); }
       for (let y = 0; y < H; y++) for (let x = 0; x < w; x++) {
         const a = as[x], c = cs[y];
@@ -225,15 +225,16 @@ function wearBox(b, near, kind, tile, cellAt, faces, keep) {
           const m = longI ? cs : as, mid = (m[0] + m[m.length - 1]) / 2, half = ((longI ? lo[1] + hi[1] : lo[0] + hi[0])) / 2, t = longI ? c : a;
           if (Math.abs(t - half) < 1e-6) uv = longI ? uvAt(a, c + Math.sign(mid - half) * 1e-5) : uvAt(a + Math.sign(mid - half) * 1e-5, c);
         }
-        if (!worn) { _p[N] = at; _p[I] = a; _p[J] = c; _d.set(0, 0, 0); _d[N] = sn; ids.push(C.vert(_p, _d, uv[0], uv[1], 0)); continue; }
+        if (!worn) { _p[N] = at; _p[I] = a; _p[J] = c; _d.set(0, 0, 0); _d[N] = sn; ids.push(C.vert(_p, _d, uv[0], uv[1], 0)); tilt.push(0, 0); continue; }
         // Its slope along and up, from the relief on either side of it (level across an edge).
         const k = y * w + x;
         const ga = x && x < w - 1 ? (rel[k + 1] - rel[k - 1]) / (as[x + 1] - as[x - 1]) : 0, gc = y && y < H - 1 ? (rel[k + w] - rel[k - w]) / (cs[y + 1] - cs[y - 1]) : 0;
         _d.fromArray(to, k * 3); _p.fromArray(at3, k * 3);
+        tilt.push(-ga * 0.8, -gc * 0.8);
         _d[I] -= ga * 0.8; _d[J] -= gc * 0.8; _d.normalize();
         ids.push(C.vert(_p, _d, uv[0], uv[1], bb[k]));
       }
-      if (keep) keep.push({ N, I, J, sn, at, as, cs, ids, C, list, flip });
+      if (keep) keep.push({ N, I, J, sn, at, as, cs, ids, tilt, C, list, flip });
       for (let y = 0; y < H - 1; y++) for (let x = 0; x < w - 1; x++) {
         const ma = (as[x] + as[x + 1]) / 2, mc = (cs[y] + cs[y + 1]) / 2;
         if (over.some(o => ma > o.min[I] && ma < o.max[I] && mc > o.min[J] && mc < o.max[J])) continue;
@@ -242,7 +243,17 @@ function wearBox(b, near, kind, tile, cellAt, faces, keep) {
       }
     };
     // The lines each way: the strips' own, the bounds of what stands against it, the cells'.
-    const strip = (ax, s) => { const e = edges.find(q => q.ax === ax && q.s === s); return e ? ACROSS.filter(d => d < e.wide - 0.004).concat(e.wide).map(d => e.end - s * d).sort((p, q) => p - q) : null; };
+    // (and a line wherever something standing against the face ends: a post's side beside its wall is
+    // part hidden, part seen, and a piece is drawn or left out whole)
+    const between = (ax, p, q) => over.flatMap(o => [o.min[ax ? J : I], o.max[ax ? J : I]]).filter(v => v > p + 0.002 && v < q - 0.002);
+    const lines = (l) => l.sort((p, q) => p - q).filter((v, k) => !k || v - l[k - 1] > 1e-6);
+    const strip = (ax, s) => {
+      const e = edges.find(q => q.ax === ax && q.s === s);
+      if (!e) return null;
+      const l = ACROSS.filter(d => d < e.wide - 0.004).concat(e.wide).map(d => e.end - s * d);
+      return lines([...l, ...between(ax, Math.min(...l), Math.max(...l))]);
+    };
+    const ends = (ax, l) => lines([l[0], ...between(ax, l[0], l.at(-1)), l.at(-1)]);
     const S = [[strip(0, -1), strip(0, 1)], [strip(1, -1), strip(1, 1)]];
     const inner = [0, 1].map(ax => [S[ax][0]?.at(-1) ?? lo[ax], S[ax][1]?.[0] ?? hi[ax]]);
     const cuts = [0, 1].map(ax => {
@@ -261,12 +272,12 @@ function wearBox(b, near, kind, tile, cellAt, faces, keep) {
       const mid = finely(cuts[1].filter(v => v >= p - 1e-6 && v <= q + 1e-6)), first = p === inner[1][0], last = q === inner[1][1];
       const c = [...(first && S[1][0] ? S[1][0].slice(0, -1) : []), ...mid, ...(last && S[1][1] ? S[1][1].slice(1) : [])];
       lay(s, c, 'worn', true);
-      lay([s[0], s.at(-1)], [...new Set([c[0], ...cuts[1].filter(v => v > c[0] && v < c.at(-1)), c.at(-1)])], 'flat', false);
+      lay(ends(0, s), lines([...ends(1, c), ...cuts[1].filter(v => v > c[0] + 0.002 && v < c.at(-1) - 0.002)]), 'flat', false);
     }
     for (const s of S[1]) if (s) for (const [p, q] of cellSpans(0)) {
       const l = cuts[0].filter(v => v >= p - 1e-6 && v <= q + 1e-6);
       lay(finely(l), s, 'worn', true);
-      lay(l, [s[0], s.at(-1)], 'flat', false);
+      lay(l, ends(1, s), 'flat', false);
     }
   }
 }
@@ -441,7 +452,13 @@ export function wearSkin(mesh, x, z, cells) {
             const l = [area(q[b], q[d], p) / cell, area(q[d], q[a], p) / cell, area(q[a], q[b], p) / cell], I3 = [i[a], i[b], i[d]].map(v => f.ids[v] * 3);
             const m = [area(A[1], A[2], p) / whole, area(A[2], A[0], p) / whole, area(A[0], A[1], p) / whole];
             const mix = (src) => [0, 1, 2].map(k => l[0] * src[I3[0] + k] + l[1] * src[I3[1] + k] + l[2] * src[I3[2] + k]);
-            return [mix(f.C.pos), mix(f.C.nrm), m[0] * T.getX(t) + m[1] * T.getX(t + 1) + m[2] * T.getX(t + 2), m[0] * T.getY(t) + m[1] * T.getY(t + 1) + m[2] * T.getY(t + 2)];
+            // It keeps the way it faced, and leans only with the bumps: its baked directions are averaged
+            // round the house's corners, and its brightness was set by eye with them. The wall's own
+            // directions made the church's shaded side half as bright.
+            _d.set(0, 0, 0); for (let k = 0; k < 3; k++) _d.addScaledVector(_e.fromBufferAttribute(Q, t + k), m[k]);
+            _d.transformDirection(mesh.matrixWorld);
+            [f.I, f.J].forEach((X, k) => { _d[X] += l[0] * f.tilt[i[a] * 2 + k] + l[1] * f.tilt[i[b] * 2 + k] + l[2] * f.tilt[i[d] * 2 + k]; });
+            return [mix(f.C.pos), _d.normalize().toArray(), m[0] * T.getX(t) + m[1] * T.getX(t + 1) + m[2] * T.getX(t + 2), m[0] * T.getY(t) + m[1] * T.getY(t + 1) + m[2] * T.getY(t + 2)];
           });
           for (let k = 1; k < out.length - 1; k++) for (const v of f.flip ? [0, k + 1, k] : [0, k, k + 1]) put(f.list, ...out[v]);
         }

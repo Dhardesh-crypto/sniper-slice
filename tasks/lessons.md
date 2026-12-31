@@ -170,3 +170,5 @@ Read before rigging a new character or changing a clip. Source: x.com/maxt3chno/
 - Moving both faces of a corner back alike moves its line straight away from whoever faces it, so it still looks ruled. It has to wander sideways too.
 - Points moved sideways at an edge fold over their neighbours unless the whole strip gives with them (lift in wear.js).
 - A roof's bounding box is not a wall: used to hide what's behind it, it cut a black strip out of every gable end.
+- A picture that changed where the change shouldn't reach is a bug until proven otherwise: the church's lost light was waved off as a leak put right. Switch each light off in turn, old and new, before explaining it.
+- Forcing a mesh's drawRange for a test picture does nothing if its onAfterShadow puts it back: two identical pictures then "prove" there is no pop. Check that the two really differ.
