@@ -17,6 +17,7 @@ import { loadAssets, assets, loadModel, weaponModelKey } from './world/character
 import { loadProps, dressSite } from './world/props.js';
 import { usePhotoTextures } from './world/textures.js';
 import { skinBuildings } from './world/skins.js';
+import { loadRelief } from './world/relief.js';
 import { mossWalls } from './world/ecotope-view.js';
 import { updateLods } from './world/lod.js';
 import { MapView } from './ui/map.js';
@@ -163,7 +164,7 @@ const M = (await MISSION_MODULES[missionId]()).default;
     ...(M.map?.animals ?? []).map(a => a[0]), ...(M.props ?? [])];
   // One bar for both: the models are most of the bytes either way.
   const part = [0, 0], show = () => { playBtn.textContent = `Loading ${Math.round((part[0] * 0.5 + part[1] * 0.5) * 100)}%`; };
-  await Promise.all([loadAssets((f) => { part[0] = f; show(); }, models), loadProps(props, (f) => { part[1] = f; show(); }), loadAnimaJs((M.map?.animals ?? []).map(a => a[0]))]);
+  await Promise.all([loadAssets((f) => { part[0] = f; show(); }, models), loadProps(props, (f) => { part[1] = f; show(); }), loadAnimaJs((M.map?.animals ?? []).map(a => a[0])), loadRelief(M.map?.wallStyle)]);
   playBtn.textContent = 'Building the map…';
 }
 M.map.id ??= missionId;                          // (its far country: textures/horizon_<id>.webp)
@@ -186,7 +187,7 @@ audio.plan = { weapons: ['rifle', 'pistol', 'heavy'].map(slot => new Profile().l
 const world = new World(scene, renderer, M.site);
 dressSite(world);
 await usePhotoTextures(scene, M.map.wallStyle);                   // the photographs over the drawn textures
-const skinsReady = skinBuildings(scene, missionId);               // the landmarks' own weathered outsides (world/skins.js)
+const skinsReady = skinBuildings(scene, missionId, world.worn);               // the landmarks' own weathered outsides (world/skins.js)
 const player = new Player(world, input, audio);
 player.settings = settings;   // (the combat difficulty: core/difficulty.js)
 const avatar = new Avatar(scene);

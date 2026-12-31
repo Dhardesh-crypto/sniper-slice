@@ -6,6 +6,7 @@
 // pulled toward the camera so they don't flicker on the surface. Nothing goes on hidden collision
 // blocks (a vehicle's, a nest's) or on doors, which would leave a hole hanging in the air.
 import * as THREE from 'three';
+import { toWorn } from '../world/wear.js';
 
 const HOLES = 320, BLOOD = 140, POOLS = 16, DRIPS = 240;
 const POOL_TIME = 28;          // s for a pool to spread to its full size
@@ -100,15 +101,17 @@ export class Decals {
   // A bullet struck the world (`hit` from World.raycastSegment).
   bullet(hit) {
     const o = hit.object;
-    if (o && (o.material?.visible === false || o.userData.door || this.world.doors?.some(d => d.mesh === o))) return;
+    if (o && ((Array.isArray(o.material) ? o.material[hit.face?.materialIndex ?? 0] : o.material)?.visible === false || o.userData.door || this.world.doors?.some(d => d.mesh === o))) return;
     const normal = hit.terrain ? this.groundNormal(hit.point) : hit.normal.clone().normalize();
+    const point = hit.point.clone();
+    if (o && !hit.terrain) toWorn(o, point, normal);          // (on a worn edge, onto the stone as it's drawn)
     // Tinted to what it struck: lighter on pale plaster and stone, darker in timber and earth.
     const mat = Array.isArray(o?.material) ? o.material[0] : o?.material;
     const base = hit.terrain ? new THREE.Color(0x8a7a62) : (mat?.color ?? new THREE.Color(0xa09080));
     const lum = Math.min(1.2, 0.45 + 0.8 * (0.3 * base.r + 0.6 * base.g + 0.1 * base.b));
     _c.setRGB(lum, lum * 0.96, lum * 0.9);
     const size = hit.terrain ? 0.16 + Math.random() * 0.06 : 0.07 + Math.random() * 0.03;
-    this.place(this.holes, this.nextHole, hit.point, normal, size, Math.random() * 6.3, _c);
+    this.place(this.holes, this.nextHole, point, normal, size, Math.random() * 6.3, _c);
     this.nextHole = (this.nextHole + 1) % HOLES;
   }
 

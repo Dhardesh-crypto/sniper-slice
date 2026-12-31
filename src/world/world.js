@@ -17,6 +17,7 @@ import { storeys } from './buildings.js';
 import { buildHorizon, lightHorizon } from './horizon.js';
 import { makeWater, makeWaterBody } from './water.js';
 import { setEnvironment } from './materials.js';
+import { wearWalls, cullWear } from './wear.js';
 
 // Late-afternoon sun, about 24° up, low enough for long shadows and warm light.
 export const STEP = 0.55;   // tallest ledge you walk up without climbing (stair treads, the terrace)
@@ -78,6 +79,7 @@ export class World {
     this.nests = armNests(this, scene);
     this.storeys = storeys.splice(0);     // the upper floors, for the guards' route maps   // machine-gun nests you can man (solid sandbags, a gun that turns)
     mergeDecor(scene);
+    this.worn = wearWalls(b.solids, scene);             // (the walls drawn with worn edges; the blocks stay for everything else: wear.js)
     // Ground detail (Blender): stones and scrub, or ferns, needles, stumps and branches in a forest.
     // Stumps are solid: they join the trees for walking into and the solids for bullets.
     const ground = buildGround(scene, { boxes: b.boxes, water: activeMap().waterLevel ?? null });
@@ -409,6 +411,7 @@ export class World {
   cullTrees(viewer, zoom = 1) {
     cullTreeChunks(this.treeChunks, viewer, activeMap().forest?.viewDistance ?? Infinity, zoom);
     cullGround(this.groundChunks, viewer, zoom);
+    cullWear(this.worn, viewer, zoom);
   }
 
   // Trees within about 8 m of (x, z).

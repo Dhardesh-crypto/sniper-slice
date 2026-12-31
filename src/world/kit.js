@@ -48,6 +48,9 @@ export function plasterFor(x, z) {
 }
 export const isPlaster = (m) => m === M.plaster || m === M.plaster2 || [...tinted.values()].includes(m);
 
+const UNSEEN = new THREE.MeshBasicMaterial({ visible: false });
+UNSEEN.userData.as = M.roof;                      // (what a bullet takes it for: penetration.js)
+
 export class Builder {
   constructor(scene) {
     this.scene = scene;
@@ -88,7 +91,7 @@ export class Builder {
     group(0, () => {
       quad([-L, 0, D], [L, 0, D], [L, rise, 0], [-L, rise, 0]);       // the south slope
       quad([L, 0, -D], [-L, 0, -D], [-L, rise, 0], [L, rise, 0]);     // the north slope
-      quad([-L, 0, -D], [L, 0, -D], [L, 0, D], [-L, 0, D]);           // the soffit (faces down)
+      quad([-hw, 0, -D], [hw, 0, -D], [hw, 0, D], [-hw, 0, D]);       // the soffit (faces down)
       // A board's depth along the slopes' edges (barge boards) and the eaves (fascia), both faces.
       const two = (a, b, c, dd) => { quad(a, b, c, dd); quad(dd, c, b, a); };
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) two([sx * L, 0, sz * D], [sx * L, rise, 0], [sx * L, rise - 0.16, 0], [sx * L, -0.16, sz * D]);
@@ -101,20 +104,41 @@ export class Builder {
         tri(pts[o[0]], pts[o[1]], pts[o[2]]); tri(pts[o[0]], pts[o[2]], pts[o[3]]); tri(pts[o[0]], pts[o[3]], pts[o[4]]);
       }
     });
+    // The soffit goes on past the end walls as a level shelf: bullets meet it as they always have, but
+    // there the roof's own underside is what's drawn (verge).
+    group(2, () => { for (const [p, q] of [[-L, -hw], [hw, L]]) quad([p, 0, -D], [q, 0, -D], [q, 0, D], [p, 0, D]); });
     let geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     for (const [start, count, mi] of groups) geo.addGroup(start, count, mi);
     geo.computeVertexNormals();
     const wallMat = wall ?? mat;
     if (mat.map) worldUVs(geo, mat.userData.tile);
-    const mesh = new THREE.Mesh(geo, [mat, wallMat]);
+    const mesh = new THREE.Mesh(geo, [mat, wallMat, mat === M.roof ? UNSEEN : mat]);
     mesh.position.set(x, y, z);
     mesh.rotation.y = rotY;
     mesh.castShadow = mesh.receiveShadow = true;
     this.group.add(mesh);
     this.addSolid(mesh);
+    if (mat === M.roof) this.verge(hw, L, D, rise, x, y, z, rotY);
     if (mat === M.roof) dressGable(this, { w, d, rise, x, y, z, rotY });
     return mesh;
+  }
+  // The underside of a gable roof where it stands out past its end walls (the slopes are drawn from
+  // above only: from the ground you saw the sky between the wall and the barge board).
+  verge(hw, L, D, rise, x, y, z, rotY) {
+    const pos = [], quad = (a, b, c, d) => pos.push(...a, ...b, ...c, ...a, ...c, ...d);
+    for (const [x0, x1] of [[-L, -hw], [hw, L]]) {
+      quad([x0, rise - 0.02, 0], [x1, rise - 0.02, 0], [x1, -0.02, D], [x0, -0.02, D]);
+      quad([x1, rise - 0.02, 0], [x0, rise - 0.02, 0], [x0, -0.02, -D], [x1, -0.02, -D]);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.computeVertexNormals();
+    worldUVs(geo, M.roof.userData.tile);
+    const mesh = new THREE.Mesh(geo, M.roof);
+    mesh.position.set(x, y, z); mesh.rotation.y = rotY;
+    mesh.receiveShadow = true; mesh.userData.decor = true;
+    this.group.add(mesh);
   }
   // A hipped roof (long side along x): four slopes overhanging 0.4 m, a soffit and fascia; the kit's
   // ridge tiles and cornice on a tiled one.
@@ -199,8 +223,17 @@ export class Builder {
 export function mergeDecor(scene) {
   scene.updateMatrixWorld(true);
   const byMat = new Map();
-  scene.traverse(o => { if (o.isMesh && o.userData.decor && !o.children.length) { if (!byMat.has(o.material)) byMat.set(o.material, []); byMat.get(o.material).push(o); } });
-  for (const [mat, list] of byMat) {
+  scene.traverse(o => {
+    if (!o.isMesh || !o.userData.decor || o.children.length) return;
+    // (the stone dressings are many triangles: by blocks of ground, so only those in view are drawn)
+    const m = o.material, C = m.userData.cells;
+    if (C && !o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+    const at = C && o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld), key = C ? `${m.id},${Math.floor(at.x / C)},${Math.floor(at.z / C)}` : m;
+    if (!byMat.has(key)) byMat.set(key, []);
+    byMat.get(key).push(o);
+  });
+  for (const list of byMat.values()) {
+    const mat = list[0].material;
     if (list.length < 2) continue;
     const merged = new THREE.Mesh(mergeGeometries(list.map(o => o.geometry.clone().applyMatrix4(o.matrixWorld))), mat);
     merged.castShadow = merged.receiveShadow = true;

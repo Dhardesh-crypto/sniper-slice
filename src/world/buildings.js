@@ -190,9 +190,10 @@ function shutters(b, sd, y0, c, t, side) {
 
 // A floor slab with an optional rectangular hole [x0, z0, x1, z1] (world coordinates).
 function slab(b, x, z, w, d, y, t, mat, hole) {
-  if (!hole) { b.box(w, t, d, mat, x, y, z); return; }
-  const [hx0, hz0, hx1, hz1] = hole, X0 = x - w / 2, X1 = x + w / 2, Z0 = z - d / 2, Z1 = z + d / 2;
-  const part = (a, c, e, f) => { if (c - a > 0.05 && f - e > 0.05) b.box(c - a, t, f - e, mat, (a + c) / 2, y, (e + f) / 2); };
+  const X0 = x - w / 2, X1 = x + w / 2, Z0 = z - d / 2, Z1 = z + d / 2, outer = [X0, X1, Z0, Z1];   // (outer: wear.js)
+  if (!hole) { b.box(w, t, d, mat, x, y, z).userData.slab = outer; return; }
+  const [hx0, hz0, hx1, hz1] = hole;
+  const part = (a, c, e, f) => { if (c - a > 0.05 && f - e > 0.05) b.box(c - a, t, f - e, mat, (a + c) / 2, y, (e + f) / 2).userData.slab = outer; };
   part(X0, X1, Z0, hz0);            // in front of the hole
   part(X0, X1, hz1, Z1);            // behind it
   part(X0, hx0, hz0, hz1);          // beside it

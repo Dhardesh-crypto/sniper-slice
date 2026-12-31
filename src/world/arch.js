@@ -10,6 +10,8 @@
 // x along the wall, y up and +z out of the wall's face.
 import * as THREE from 'three';
 import { assets } from './characters.js';
+import { proceduralHooks } from './procedural.js';
+import { hash, noise, wornEdges } from './relief.js';
 
 const MATS = {
   stone: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }),
@@ -25,6 +27,26 @@ const MATS = {
   ceramic: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, side: THREE.DoubleSide }),
   pane: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }),
 };
+// Dressed stone up close: a mottled, pitted face (drawn in the shader, on the plane the stone faces),
+// gone by the distance where a pixel can't show it.
+MATS.stone.userData.cells = 40;           // (merged by the block, not all in one: kit.js mergeDecor)
+proceduralHooks(MATS.stone, {
+  key: 'dressed',
+  head: `
+    vec2 dsUv(vec3 p, vec3 n) { vec3 a = abs(n); return a.y > a.x && a.y > a.z ? p.xz : vec2(a.x > a.z ? p.z : p.x, p.y); }
+    float dsH(vec2 q) { q = mat2(0.8, 0.6, -0.6, 0.8) * q + 0.05 * cgVnoise2(q * 13.0); return cgVnoise2(q * 9.0) * 0.5 + cgVnoise2(q * 31.0) * 0.3 - 0.55 * smoothstep(0.7, 0.9, cgVnoise2(mat2(0.5, 0.87, -0.87, 0.5) * q * 38.0 + 3.7)); }`,
+  color: `
+    vec2 q = dsUv(cgP, cgN); float nearby = 1.0 - smoothstep(0.004, 0.02, fwidth(q.x) + fwidth(q.y));
+    diffuseColor.rgb *= 0.86 + 0.26 * cgVfbm2(q * 1.3 + 4.0, 3) + nearby * 0.34 * (dsH(q) - 0.36);
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.05, 0.95, 0.8), 0.7 * cgVnoise2(q * 2.1 + 9.0));`,
+  normal: `
+    vec2 q = dsUv(cgP, cgN); float nearby = 1.0 - smoothstep(0.004, 0.02, fwidth(q.x) + fwidth(q.y)); const float e = 0.006;
+    if (nearby > 0.0) {
+      float h = dsH(q); vec2 g = vec2(dsH(q + vec2(e, 0.0)) - h, dsH(q + vec2(0.0, e)) - h) * 0.6 * nearby;
+      vec3 a = abs(cgN), U = a.y > a.x && a.y > a.z ? vec3(1.0, 0.0, 0.0) : a.x > a.z ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0), W = a.y > a.x && a.y > a.z ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
+      cgBump = -(U * g.x + W * g.y);
+    }`,
+});
 // Shutter paint: Tuscan greens, browns, a faded blue-grey, oxblood (linear multipliers on the
 // kit's near-white).
 const PAINT = [0x587a4e, 0x4f6b46, 0x6b4a32, 0x7d8b78, 0x6c8091, 0x76402f, 0x8a8f6a].map(h => new THREE.Color(h));
@@ -62,12 +84,13 @@ const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _y = new THREE.Vect
 export function put(b, name, x, y, z, rotY, { sx = 1, sy = 1, sz = 1, spin = 0, tint = null, shadow = true } = {}) {
   const p = parts()?.[name];
   if (!p) return;
-  const g = p.g.clone();
+  let g = p.g.clone();
   const m = new THREE.Matrix4().makeScale(sx, sy, sz);
   if (spin) m.premultiply(_m.makeRotationY(spin));
   m.premultiply(_m.compose(new THREE.Vector3(x, y, z), _q.setFromAxisAngle(_y, rotY), new THREE.Vector3(1, 1, 1)));
   g.applyMatrix4(m);
   if (m.determinant() < 0) flip(g);
+  if (p.mat === MATS.stone && HAND_CUT.has(name) && wornEdges()) g = waver(g);
   if (tint) {
     const c = g.attributes.color;
     for (let i = 0; i < c.count; i++) c.setXYZ(i, c.getX(i) * tint.r, c.getY(i) * tint.g, c.getZ(i) * tint.b);
@@ -78,6 +101,81 @@ export function put(b, name, x, y, z, rotY, { sx = 1, sy = 1, sz = 1, spin = 0, 
   mesh.userData.decor = true;
   b.group.add(mesh);
   return true;
+}
+// The stone dressings laid and cut by hand: a long course or a jamb never runs dead straight. Its
+// long triangles split, every point is moved up to a centimetre by where it stands in the world (so
+// pieces that touch still do).
+const HAND_CUT = new Set(['plinth', 'band', 'door_jamb', 'door_lintel', 'win_jamb', 'win_lintel', 'win_sill', 'balcony', 'chimney']);
+function waver(g) {
+  const keys = ['position', 'normal', 'color'], size = keys.length * 3;
+  const src = g.index ? g.toNonIndexed() : g, n = src.attributes.position.count, at = keys.map(k => src.attributes[k]);
+  let v = [];
+  for (let i = 0; i < n; i++) v.push(at.flatMap(a => [a.getX(i), a.getY(i), a.getZ(i)]));
+  const far = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) > 0.55, mid = (p, q) => p.map((x, i) => (x + q[i]) / 2);
+  for (let pass = 0, more = true; pass < 2 && more; pass++) {
+    more = false;
+    const out = [];
+    for (let t = 0; t < v.length; t += 3) {
+      const [a, b, c] = [v[t], v[t + 1], v[t + 2]], ab = far(a, b) && mid(a, b), bc = far(b, c) && mid(b, c), ca = far(c, a) && mid(c, a), k = !!ab + !!bc + !!ca;
+      if (!k) { out.push(a, b, c); continue; }
+      more = true;
+      if (k === 3) out.push(a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca);
+      else {
+        // (turned so that the unsplit side, or the one split side, is always in the same place)
+        const [p, q, r, pq, qr, rp] = k === 2 ? (!ab ? [b, c, a, bc, ca, ab] : !bc ? [c, a, b, ca, ab, bc] : [a, b, c, ab, bc, ca]) : (ab ? [a, b, c, ab, bc, ca] : bc ? [b, c, a, bc, ca, ab] : [c, a, b, ca, ab, bc]);
+        if (k === 2) out.push(p, pq, r, pq, q, qr, pq, qr, r); else out.push(p, pq, r, pq, q, r);
+      }
+    }
+    v = out;
+  }
+  const flat = new Float32Array(v.length * size), geo = new THREE.BufferGeometry();
+  v.forEach((p, i) => flat.set(p, i * size));
+  for (let i = 0; i < flat.length; i += size) {
+    const x = flat[i], y = flat[i + 1], z = flat[i + 2], s = (x + z) * 2.3, w = y * 2.1;
+    flat[i] += (noise(s, w + z) - 0.5) * 0.016; flat[i + 1] += (noise(s * 1.4 + 50, w) - 0.5) * 0.02; flat[i + 2] += (noise(s + 90, w + x) - 0.5) * 0.016;
+  }
+  keys.forEach((k, j) => { const a = new Float32Array(v.length * 3); for (let i = 0; i < v.length; i++) a.set(flat.subarray(i * size + j * 3, i * size + j * 3 + 3), i * 3); geo.setAttribute(k, new THREE.BufferAttribute(a, 3)); });
+  if (g.index) geo.setIndex([...Array(v.length).keys()]);
+  return geo;
+}
+
+// The stones up a house's corner, each one its own: long one way and short the other by turns, none
+// quite the same size, tone or squareness, the corner worn round and knocked off here and there, dirt
+// in the joints. (qx, y, qz): the corner's foot; rotY as the kit's quoin takes it (the wall's faces
+// look +z and +x from there).
+const DRESSED = new THREE.Color(0xb3a68b), BASE = new THREE.Color(0x8e8270);   // (the kit's colours: tools/blender/architecture.py)
+function cornerstones(b, qx, y, qz, rotY, height, OUT = 0.04, stone = DRESSED, vary = 1) {
+  const pos = [], col = [], idx = [], c = new THREE.Color(), indexed = !!parts()?.quoin?.g.index;
+  const seed = (k) => hash(qx * 1.7 + k * 0.37, qz * 2.3 - k);
+  for (let y0 = 0, i = 0; y0 < height - 0.12; i++) {
+    let h = 0.25 + 0.15 * seed(i); if (height - y0 - h < 0.18) h = height - y0;
+    const long = 0.44 + 0.2 * seed(i + 40), short = 0.24 + 0.1 * seed(i + 80), L = i % 2 ? [short, long] : [long, short];
+    const H = h - 0.012, r = 0.016 + 0.022 * seed(i + 120), knocked = seed(i + 160) > 0.62 ? 0.03 : 0.008, tone = 1 + vary * (0.3 * seed(i + 200) - 0.16);
+    c.copy(stone).multiplyScalar(tone); c.lerp(new THREE.Color(0xa88a5e), 0.28 * vary * seed(i + 240));
+    const rows = [0, 0.018, H * 0.5, H - 0.018, H], across = (l) => [0.015, 0.045, 0.12, l - 0.02 + OUT, l + OUT], at = pos.length / 3;
+    const cols = [...across(L[0]).reverse().map(d => [0, d]), [0, 0], ...across(L[1]).map(d => [1, d])];
+    for (const v of rows) for (const [face, d] of cols) {
+      const end = Math.min(L[face] + OUT - d, v, H - v), f = Math.sqrt(1 - (1 - Math.min(1, Math.max(0, end) / 0.018)) ** 2);
+      const wx = (face ? d + 3 : -d) + i * 7.3 + qx, lump = noise(wx * 7, (y + y0 + v) * 8 + qz) * 0.011;
+      const chip = knocked * Math.max(0, 1 - d / 0.13) * noise(i * 3.1 + qx, (y0 + v) * 9);
+      const t = Math.max(0, r - d), l = Math.hypot(r, t), a = r / l, o = t / l;       // (a: along the face's own way out, o: the other's)
+      const back = (OUT * (1 - f) + lump * f + chip) / a, main = OUT - r + (r - back) * a, side = OUT - d - t + (r - back) * o;
+      pos.push(face ? main : side, y0 + v, face ? side : main);
+      const dirt = 0.5 + 0.5 * f; col.push(c.r * dirt, c.g * dirt, c.b * dirt);
+    }
+    const w = cols.length;
+    for (let q = 0; q < rows.length - 1; q++) for (let p = 0; p < w - 1; p++) { const k = at + q * w + p; idx.push(k, k + 1, k + w + 1, k, k + w + 1, k + w); }
+    y0 += h;
+  }
+  let g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx); g.computeVertexNormals();
+  if (!indexed) g = g.toNonIndexed();
+  g.rotateY(rotY); g.translate(qx, y, qz);
+  const mesh = new THREE.Mesh(g, MATS.stone);
+  mesh.castShadow = mesh.receiveShadow = true; mesh.userData.decor = true;
+  b.group.add(mesh);
 }
 export const hasPart = (name) => !!parts()?.[name];
 function flip(g) {
@@ -160,11 +258,13 @@ export function dressBlock(b, { x, z, w, d, y, height, plinth = true, storey = 0
     // String courses between the storeys: what breaks a tall wall into floors.
     if (storey) for (let f = 1; f * storey < height - 1; f++) along(b, 'band', cx, cz, ROT[side], -len / 2, len / 2, y + f * storey - 0.08);
   }
-  // Quoins on two or four corners (the corner at the face's right end looks +z and +x locally).
   const corners = [[x + w / 2, z + d / 2, 0], [x + w / 2, z - d / 2, Math.PI / 2], [x - w / 2, z - d / 2, Math.PI], [x - w / 2, z + d / 2, -Math.PI / 2]];
+  // (one or two big stones take the corner of the base course, a little proud of it)
+  if (plinth && wornEdges()) for (const [qx, qz, rotY] of corners) cornerstones(b, qx, y - 0.05, qz, rotY, 0.52, 0.058, BASE, 0.5);
+  // Quoins on two or four corners (the corner at the face's right end looks +z and +x locally).
   if (look.r(9) < 0.6) {
     const storey = 1.6, n = Math.max(1, Math.round((height - 0.6) / storey));
-    for (const [qx, qz, rotY] of corners) for (let i = 0; i < n; i++) put(b, 'quoin', qx, y + 0.45 + i * (height - 0.6) / n, qz, rotY, { sy: (height - 0.6) / n / storey });
+    for (const [qx, qz, rotY] of corners) if (wornEdges()) cornerstones(b, qx, y + 0.45, qz, rotY, height - 0.6); else for (let i = 0; i < n; i++) put(b, 'quoin', qx, y + 0.45 + i * (height - 0.6) / n, qz, rotY, { sy: (height - 0.6) / n / storey });
   }
   // A downpipe down one corner of the street face.
   const [px, pz] = onFace(x, z + d / 2, 0, (look.r(10) < 0.5 ? -1 : 1) * (w / 2 - 0.25), 0);

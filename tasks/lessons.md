@@ -165,3 +165,8 @@ Read before rigging a new character or changing a clip. Source: x.com/maxt3chno/
 - ez-tree works in its own units (the trunk's length 60 ≈ the whole tree): set branch lengths and leaf sizes in those, then scale; metres put in directly gave a bare stick.
 - A pixel copied from the frame already carries its mist: tinting it as water (absorption) tints the mist too (a cyan stream far off). Take the mist out first (the fog of black), tint the rest.
 - Forest mist (density 0.008) hides 300 m completely: before/after pictures of distant trees need the mist thinned, said so in the file name (`-thin-`).
+
+## Worn building edges (2026-12-31)
+- Moving both faces of a corner back alike moves its line straight away from whoever faces it, so it still looks ruled. It has to wander sideways too.
+- Points moved sideways at an edge fold over their neighbours unless the whole strip gives with them (lift in wear.js).
+- A roof's bounding box is not a wall: used to hide what's behind it, it cut a black strip out of every gable end.

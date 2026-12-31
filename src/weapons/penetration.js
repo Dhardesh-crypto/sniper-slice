@@ -16,6 +16,7 @@ const PLASTER = 0.18;
 const _ray = new THREE.Raycaster();
 
 function reach(mat) {
+  mat = mat?.userData.as ?? mat;
   if (!mat || mat.visible === false) return 0;              // (hidden blocks stand in for things too varied to tell)
   if (REACH.has(mat)) return REACH.get(mat);
   return isPlaster(mat) ? PLASTER : 0;

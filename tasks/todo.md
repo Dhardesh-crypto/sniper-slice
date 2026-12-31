@@ -1951,3 +1951,12 @@ Reference: x.com/Leo_Elory/status/2136931844734251487. One vineyard scene; every
 - [x] Cause: dry grass is lit by a fixed lean to the sun (vegetation.js dryTuft), whatever ground it stands on: 2-3 times the ground's light by day, 16 times with the sun at the horizon, on slopes turned from it too.
 - [x] Fix: as the sun sinks past 80° a blade takes most of its light from the lie of its own ground (groundLit, tellGround, grassSun); nothing changes by day.
 - [x] Checked in pictures: railway, vineyard, airfield, harbour, flak at dusk, evening falling on the railway, the vineyard by day (the same). Not played by hand.
+
+## 31 December 2026: building edges that aren't ruled lines (on a branch, not merged)
+
+- [x] Walls stay plain boxes to walk into, shoot at and hide behind, but aren't drawn: `src/world/wear.js` draws the same faces bent near their true outer edges. Rubble follows the stones of its own photo (`stone_h.png`, `tools/wall-relief.mjs`), plaster wavers and breaks off to the masonry, boards end unevenly, concrete is chipped. Seams between wall pieces stay flat. `?noedges` shows the old look.
+- [x] Tried parallax (SPOM) against real geometry on a stone wall: parallax livened the face but left the nearest corner straight, at the same frame time. Geometry it is, with the relief also in the stone's normal map.
+- [x] The landmarks' baked skins are laid over the bent walls; cornerstones are single stones; base courses and window stones waver; no more sky between a gable and its roof edge.
+- Cost: frame time in town the same within the noise (about 8 ms either way, two views), 1.5–2.3 million more triangles, about 200 fewer draw calls; building the edges adds about 0.2 s (vineyard) to 1.1 s (harbour) of loading.
+- Checked: 92 tests, build, all nine missions in the smoke test (a copy of it on the graphics chip), 6,000 rays in town landing where they did, pictures old and new close, mid and through the scope, dusk, winter, bullet holes. Pictures: `docs/edges-*.jpg`, `tools/edge-shots.mjs`. Not played by hand.
+- [ ] Not done: crates, sheds outside the houses, ruins' turned blocks and round towers keep their edges. The town hall's skin is a blurry picture; its edges are better, its walls aren't.

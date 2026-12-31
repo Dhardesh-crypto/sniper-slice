@@ -231,6 +231,10 @@ const photoOf = (key, style) => {
   if (style && (STYLE_WALLS.has(key) || (key === 'concrete' && STYLE_CONCRETE.has(style)))) return `styles/${style}/${key}`;
   return key === 'concrete' ? null : key;
 };
+// The stone's own relief (stone_h.png), when wear.js has loaded it: the walls' bumps are then the
+// stones and joints themselves, not just the photograph's light and dark.
+let relief = null;
+export const setRelief = (img) => { relief = img; };
 export async function usePhotoTextures(scene, style = null) {
   const T = textures(), loader = new THREE.ImageLoader(), sources = new Set(), photos = [];
   const load = (f) => loader.loadAsync(asset(`textures/${f}.jpg`)).catch(() => null);
@@ -242,7 +246,9 @@ export async function usePhotoTextures(scene, style = null) {
     const hg = height.getContext('2d');
     hg.filter = 'grayscale(1)';
     hg.drawImage(img, 0, 0, SIZE, SIZE);
-    photos.push([T[key].map, img], [T[key].normalMap, normalFromHeight(height, PHOTO_NORMALS[key] ?? 1.5)]);
+    const stones = key === 'stone' && relief;
+    if (stones) { hg.filter = 'none'; hg.globalAlpha = 0.6; hg.drawImage(relief, 0, 0, SIZE, SIZE); }
+    photos.push([T[key].map, img], [T[key].normalMap, normalFromHeight(height, stones ? 3.6 : PHOTO_NORMALS[key] ?? 1.5)]);
   }));
   // All swapped in one go, with nothing drawn in between. A texture that was already on the graphics
   // chip (the valley's shadow draws the scene while it loads) has its room fixed at the drawn one's
