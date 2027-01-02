@@ -1964,7 +1964,7 @@ Reference: x.com/Leo_Elory/status/2136931844734251487. One vineyard scene; every
 - [x] The user said yes: merged to main and deployed (a4c7007, Netlify 6b36c43c). The live page, code and stone height maps match the build by hash; all nine missions ran clean on the live site.
 - [ ] Not done: crates, sheds outside the houses, ruins' turned blocks and round towers keep their edges. The town hall's skin is a blurry picture; its edges are better, its walls aren't.
 
-## 2 January 2027: grass you can read the wind in (branch claude/living-grass, not live)
+## 2 January 2027: grass you can read the wind in (live)
 
 After a post on grass rendering the user sent (x.com/lichanglong6/status/2138965050505498746): theirs rolls, ours shook as one carpet.
 
@@ -1974,5 +1974,6 @@ After a post on grass rendering the user sent (x.com/lichanglong6/status/2138965
 - [x] Tread: you and men within 24 m push the grass aside, it rises over some seconds. Only the look: hiding doesn't ask it.
 - [x] Blades keep their length as they bend. Sliders in the developer panel (Grass).
 - [x] Frame time in open grass 6.6-6.8 ms against 6.2, 6.4-6.7 against 6.0; 0.15 ms of script with grass pressed. 92 tests, build, all nine missions clean.
+- [x] The user said yes: merged to main and deployed (bb23149, Netlify 6b38babd). The live page, code and styles match the build by hash; all nine missions ran clean on the live site. Not played by hand.
 - [ ] Seen, not done: the trees' and ivy's gusts still cross the map in one fixed direction; vehicles and animals don't press the grass.
 
