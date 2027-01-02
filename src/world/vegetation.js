@@ -12,6 +12,7 @@ import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometr
 import { textures } from './textures.js';
 import { treeParts } from './props.js';
 import { addTreeWind, treeHeight } from './tree-wind.js';
+import { grassLife } from './grass-life.js';
 import { bakeImpostor, impostorMaterial, impostorQuad, impostorUniforms } from './impostor.js';
 
 export const windUniforms = { uTime: { value: 0 }, uWind: { value: new THREE.Vector2(2, 0) } };
@@ -523,15 +524,11 @@ export function grassMaterial() {
     if (activeMap().look?.grass) { litBothSides(shader); groundLit(shader, 'attribute vec2 aGround;\n', 'vec3 gN = vec3(aGround.x, sqrt(max(0.0, 1.0 - dot(aGround, aGround))), aGround.y);'); }
     shader.uniforms.uTime = windUniforms.uTime;
     shader.uniforms.uWind = windUniforms.uWind;
+    const life = grassLife(shader, { root: 'rootW.xz' });
     shader.vertexShader = 'uniform float uTime;\nuniform vec2 uWind;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>',
       `#include <begin_vertex>
-      vec4 rootW = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
-      float hN = clamp(position.y / 0.55, 0.0, 2.0);
-      float phase = uTime * 2.4 + rootW.x * 0.23 + rootW.z * 0.19;
-      float gust = 0.65 + 0.35 * sin(uTime * 0.6 + rootW.x * 0.02 + rootW.z * 0.015);
-      vec2 bend = uWind * 0.045 * gust * (0.7 + 0.3 * sin(phase));
-      transformed.xz += bend * hN * hN;` + (activeMap().look?.grass ? patchy('rootW.xz') : ''));
+      vec4 rootW = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);` + life + (activeMap().look?.grass ? patchy('rootW.xz') : ''));
   };
   return mat;
 }
@@ -682,6 +679,7 @@ export function buildNearGrass(scene, patches) {
   mat.onBeforeCompile = (shader) => {
     if (activeMap().look?.grass) litBothSides(shader);
     Object.assign(shader.uniforms, uniforms, ecoOn(activeMap()) ? ecoUniforms : {}, { uTime: windUniforms.uTime, uWind: windUniforms.uWind });
+    const life = grassLife(shader, { root: 'wxz', scale: 'sc' });
     shader.vertexShader = `attribute vec3 aOffset;
       uniform vec2 uCenter; uniform float uSize; uniform vec2 uHalf; uniform float uTime; uniform vec2 uWind;
       uniform sampler2D uHeight; uniform sampler2D uMask;\n${ecoOn(activeMap()) ? ECO_READ : ''}` + shader.vertexShader.replace('#include <begin_vertex>', `
@@ -695,12 +693,7 @@ export function buildNearGrass(scene, patches) {
       float hash = fract(sin(dot(aOffset.xy, vec2(12.9898, 78.233))) * 43758.5453);
       float edge = 1.0 - smoothstep(uSize * 0.32, uSize * 0.48, length(rel));
       float sc = aOffset.z * step(hash, dens) * edge${ecoOn(activeMap()) ? ' * low' : ''};
-      float hN = clamp(position.y / 0.45, 0.0, 2.0);
-      float phase = uTime * 2.4 + wxz.x * 0.23 + wxz.y * 0.19;
-      float gust = 0.65 + 0.35 * sin(uTime * 0.6 + wxz.x * 0.02 + wxz.y * 0.015);
-      vec2 bend = uWind * 0.045 * gust * (0.7 + 0.3 * sin(phase));
-      transformed *= sc;
-      transformed.xz += bend * hN * hN * sc;
+      transformed *= sc;${life}
       transformed += vec3(wxz.x, ground - 0.04, wxz.y);` + (activeMap().look?.grass ? patchy('wxz') : ''));
     if (activeMap().look?.grass) groundLit(shader, '', `vec2 gw = uCenter + mod(aOffset.xy - uCenter + 0.5 * uSize, uSize) - 0.5 * uSize;
         vec2 gt = texture2D(uMask, (gw + uHalf) / (2.0 * uHalf)).gb * (255.0 / 127.0) - 128.0 / 127.0;

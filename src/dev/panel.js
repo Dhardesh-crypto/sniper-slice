@@ -21,6 +21,7 @@ import { OFFSETS, PIVOT_H, RIG } from '../player/camera-rig.js';
 import { SIGHT } from '../stealth/stealth.js';
 import { Soldier, LIFE } from '../world/soldier.js';
 import { STORM } from '../world/storm.js';
+import { GRASS } from '../world/grass-life.js';
 import { AMMO, HEAVY_AMMO } from '../weapons/defs.js';
 
 const KEY = 'sniper-slice.dev.tuning';
@@ -184,6 +185,13 @@ export function install(g) {
     ['startle', 0, 0.6, 0.01, 'startle jolt (rad)'], ['startleDuck', 0, 2, 0.05, 'startle crouch (s)'], ['turnAccel', 2, 40, 1, 'turn pick-up (rad/s²)'],
     ['paceSpread', 0, 0.4, 0.01, 'pace spread (new men)'], ['pauseChance', 0, 1, 0.05, 'patrol stop chance'], ['pauseMin', 0, 10, 0.1, 'stop min (s)'], ['pauseMax', 0, 15, 0.1, 'stop max (s)'], ['dash', 1, 1.6, 0.05, 'dash to cover ×run']])
     track(life.add(LIFE, k, lo, hi, step).name(label), `life.${k}`, lifeWhere);
+
+  // ---- Grass: gusts, light and tread (world/grass-life.js GRASS), and the run's own wind to see them in ----
+  const gr = gui.addFolder('Grass').close(), grassWhere = 'src/world/grass-life.js · GRASS';
+  for (const [k, lo, hi, step, label] of [['bend', 0, 0.12, 0.001, 'bend (m per m/s)'], ['gust', 0, 1.1, 0.05, 'gusts and lulls'], ['speed', 0.3, 4, 0.05, 'gust speed ×wind'], ['flutter', 0, 0.02, 0.0005, 'tips tremble (m per m/s)'],
+    ['sheen', 0, 3, 0.05, 'pale side in a gust'], ['glow', 0, 3, 0.05, 'glow against the sun'], ['tread', 0, 1.1, 0.05, 'pressed by boots'], ['rise', 0.3, 20, 0.1, 'rises again (s)']])
+    track(gr.add(GRASS, k, lo, hi, step).name(label), `grass.${k}`, grassWhere);
+  gr.add(world, 'windBase', 0, 12, 0.1).name('wind now (m/s, bullets too)');
 
   // ---- Weather: force a run's conditions (restarts), and the storm's lightning (world/storm.js STORM) ----
   const wx = gui.addFolder('Weather').close();

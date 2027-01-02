@@ -172,3 +172,6 @@ Read before rigging a new character or changing a clip. Source: x.com/maxt3chno/
 - A roof's bounding box is not a wall: used to hide what's behind it, it cut a black strip out of every gable end.
 - A picture that changed where the change shouldn't reach is a bug until proven otherwise: the church's lost light was waved off as a leak put right. Switch each light off in turn, old and new, before explaining it.
 - Forcing a mesh's drawRange for a test picture does nothing if its onAfterShadow puts it back: two identical pictures then "prove" there is no pop. Check that the two really differ.
+- "It doesn't work" in a test picture may be the picture: the grass underfoot was pressed all along, the test walked through a bare gap. Force the effect everywhere first (fill the map), then look for it where it should be.
+- Averaging directions cancels them: blades pushed left and right of a boot came out as not pushed at all. Keep how much apart from which way.
+

@@ -3,6 +3,8 @@
 // whole post chain (as look-shots.js does) in a headless Chromium on the graphics chip, muted.
 // views.json: [{ mission, weather?, name, from: [x, y, z], to: [x, y, z], fov?, ground?: true }]
 //   js: runs in the page just before the picture (w: the world).
+//   film: { secs, fps?, walk?: [x, z] }: a series of frames instead (<tag>-<name>-000.jpg…), the world ticking
+//   between them and the camera walking that far; `each` (with js) runs before every frame, t: seconds.
 //   ground: both heights count from the floor under the camera. fov 55 is the eye, 7.5 the 4× scope.
 // BENCH=1: no pictures, each view's GPU frame time instead (5 runs of 60 draws, the median), draw
 // calls and triangles. QUERY='noedges' adds to the page's address. JS='…' (or a file.js) runs once the game is up.
@@ -79,6 +81,19 @@ const SHOT = `async (v, bench) => {
     R.info.autoReset = false; R.info.reset(); R.shadowMap.needsUpdate = true; g.post.draw();
     res = { ms: +runs[2].toFixed(2), best: +runs[0].toFixed(2), calls: R.info.render.calls, ktris: Math.round(R.info.render.triangles / 1000) };
     R.info.autoReset = true;
+  } else if (v.film) {
+    const { secs, fps = 20, walk = [0, 0] } = v.film, c = document.createElement('canvas'), x = c.getContext('2d'), n = Math.round(secs * fps); c.width = W; c.height = H; res = [];
+    for (let i = 0; i < n; i++) {
+      const t = i / fps, k = i / n;
+      w.tick(1 / fps);
+      cam.position.set(from.x + walk[0] * k, 0, from.z + walk[1] * k); cam.position.y = (v.ground ? w.floorAt(cam.position.x, cam.position.z, 500) : 0) + v.from[1];
+      cam.updateMatrixWorld(); w.nearGrass.update(cam.position.x, cam.position.z);
+      if (v.film.each) eval(v.film.each);
+      for (const s of w.soldiers) s.root.visible = false;
+      if (i % 2 === 0) R.shadowMap.needsUpdate = true;
+      g.post.draw(); x.drawImage(R.domElement, 0, 0, W, H); res.push(c.toDataURL('image/jpeg', 0.9));
+    }
+    for (const s of w.soldiers) s.root.visible = true;
   } else {
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     c.getContext('2d').drawImage(R.domElement, 0, 0, W, H);
@@ -108,6 +123,7 @@ for (const v of views) {
   }
   const r = await evaluate(`(${SHOT})(${JSON.stringify(v)}, ${!!process.env.BENCH})`);
   if (process.env.BENCH) console.log(`${v.name.padEnd(24)} ${r.ms} ms (best ${r.best}) · ${r.calls} calls · ${r.ktris} k triangles`);
+  else if (v.film) { r.forEach((f, i) => writeFileSync(join(out, `${tag}-${v.name}-${String(i).padStart(3, '0')}.jpg`), Buffer.from(f.split(',')[1], 'base64'))); console.log(v.name, r.length, 'frames'); }
   else { const f = join(out, `${tag}-${v.name}.jpg`); writeFileSync(f, Buffer.from(r.split(',')[1], 'base64')); console.log(f); }
 }
 for (const e of errors) console.log('error:', e);

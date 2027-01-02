@@ -1963,3 +1963,16 @@ Reference: x.com/Leo_Elory/status/2136931844734251487. One vineyard scene; every
 - [x] The worn edges popped in at 28 m: now at 80 m, where it is about a pixel (town 8.8 ms against 8.5, within the noise). From beyond the switch a gate post's side had a hole beside its wall: closed. `docs/edges-walkup.jpg`.
 - [x] The user said yes: merged to main and deployed (a4c7007, Netlify 6b36c43c). The live page, code and stone height maps match the build by hash; all nine missions ran clean on the live site.
 - [ ] Not done: crates, sheds outside the houses, ruins' turned blocks and round towers keep their edges. The town hall's skin is a blurry picture; its edges are better, its walls aren't.
+
+## 2 January 2027: grass you can read the wind in (branch claude/living-grass, not live)
+
+After a post on grass rendering the user sent (x.com/lichanglong6/status/2138965050505498746): theirs rolls, ours shook as one carpet.
+
+- [x] `src/world/grass-life.js`: one piece of shader for all the grass (round you, far tufts, tall patches, a site's own).
+- [x] Gusts about 20 m across roll downwind. The old one was a 250 m wave that always crossed the map the same way. Bullets' wind is untouched; the grass leans with its strength and direction.
+- [x] Light: a gust shows the blades' pale side, tips glow against the sun; only the sun's own share, so none of it in shade (dusk pictures as before). Broad brightness change over time in the same view: 1.3 before, 6.1 now (of 255).
+- [x] Tread: you and men within 24 m push the grass aside, it rises over some seconds. Only the look: hiding doesn't ask it.
+- [x] Blades keep their length as they bend. Sliders in the developer panel (Grass).
+- [x] Frame time in open grass 6.6-6.8 ms against 6.2, 6.4-6.7 against 6.0; 0.15 ms of script with grass pressed. 92 tests, build, all nine missions clean.
+- [ ] Seen, not done: the trees' and ivy's gusts still cross the map in one fixed direction; vehicles and animals don't press the grass.
+

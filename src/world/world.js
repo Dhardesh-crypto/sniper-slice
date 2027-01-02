@@ -6,6 +6,7 @@ import { setAtmosphere } from './atmosphere.js';
 import { bakeFarShadows, driftClouds } from './farshadow.js';
 import { craters } from './ruins.js';
 import { buildTerrain, heightAt, intersectTerrain, clampToPlay, activeMap, MAP_HALF, waterAt, waterBodyAt, waterBodies } from './terrain.js';
+import { tickGrass } from './grass-life.js';
 import { buildTrees, buildGrass, buildNearGrass, windUniforms, cullTreeChunks, grassSun } from './vegetation.js';
 import { buildGround, cullGround } from './ground.js';
 import { growEcotope } from './ecotope-view.js';
@@ -256,6 +257,7 @@ export class World {
     this.sky.material.uniforms.time.value = this.time; // seconds: clouds drift ~0.03 noise units/s
     windUniforms.uTime.value = this.time;
     this.updateWind();
+    tickGrass(this, dt, this.walker);
     driftClouds(this.time, this.wind);
     this.sea?.tick(dt, this.wind);
     for (const w of this.waters) w.tick(dt, this.wind);

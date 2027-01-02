@@ -86,6 +86,8 @@ leaves the panel and lil-gui out entirely, so `?dev` does nothing on the live si
   part of the scene, so you can turn them off one at a time.
 - **Camera:** field of view, the shoulder camera's offsets for each stance (right, height, follow
   distance), pivot height and smoothing, and a free camera (WASD, Q/E down/up, Shift faster, the mouse looks round while the game has it).
+- **Grass:** how far it bends, its gusts, the light in them, how flat boots press it and how soon it
+  rises (`grass-life.js` `GRASS`), and the run's wind to try them in (that one moves bullets too).
 - **Guards (life):** the guards' weight shifts, head looks, stretches, startle, turn pick-up, patrol
   pace and stops, and the dash to cover (`soldier.js` `LIFE`).
 - **Weather:** force a run's weather (restarts: as drawn, briefed, overcast, rain, mist, dusk, storm),

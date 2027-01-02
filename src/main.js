@@ -189,6 +189,7 @@ dressSite(world);
 await usePhotoTextures(scene, M.map.wallStyle);                   // the photographs over the drawn textures
 const skinsReady = skinBuildings(scene, missionId, world.worn);               // the landmarks' own weathered outsides (world/skins.js)
 const player = new Player(world, input, audio);
+world.walker = player;   // (the grass gives way under you: world/grass-life.js)
 player.settings = settings;   // (the combat difficulty: core/difficulty.js)
 const avatar = new Avatar(scene);
 const rig = new CameraRig(world);
